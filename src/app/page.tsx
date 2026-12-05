@@ -2,17 +2,24 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { PortfolioView } from "@/components/portfolio/PortfolioView";
+import { WelcomeLoader } from "@/components/portfolio/WelcomeLoader";
 import { readPortfolio } from "@/lib/portfolio-store";
 
 export async function generateMetadata(): Promise<Metadata> {
   await connection();
   const data = await readPortfolio();
   const ogImage = data.seo.ogImageUrl || "/api/og";
+  const rawIcon = data.profile.logoUrl || "/icon";
+  const iconUrl = `${rawIcon}${rawIcon.includes("?") ? "&" : "?"}v=${encodeURIComponent(data.updatedAt)}`;
   return {
     title: data.seo.title,
     description: data.seo.description,
     keywords: data.seo.keywords,
-    icons: { icon: data.profile.logoUrl || "/icon" },
+    icons: {
+      icon: iconUrl,
+      shortcut: iconUrl,
+      apple: iconUrl,
+    },
     openGraph: {
       title: data.seo.title,
       description: data.seo.description,
@@ -38,13 +45,7 @@ async function DynamicPortfolio() {
 
 export default function HomePage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[#08090D] font-mono text-sm text-[#D4AF37]">
-          Loading portfolio...
-        </div>
-      }
-    >
+    <Suspense fallback={<WelcomeLoader loop />}>
       <DynamicPortfolio />
     </Suspense>
   );

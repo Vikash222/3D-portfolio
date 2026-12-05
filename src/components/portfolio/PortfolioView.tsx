@@ -13,10 +13,7 @@ export function PortfolioView({ data }: { data: PortfolioData }) {
   return (
     <PortfolioThemeWrapper theme={data.theme}>
       <AnalyticsTracker />
-      <WelcomeLoader
-        brandName={data.profile.name}
-        enabled={data.sections.showWelcomeLoader}
-      />
+      <WelcomeLoader enabled={data.sections.showWelcomeLoader} />
       <Navbar data={data} />
       <main>
         <HeroSection data={data} />
