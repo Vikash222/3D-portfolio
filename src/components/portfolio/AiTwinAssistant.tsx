@@ -252,6 +252,9 @@ export function AiTwinAssistant({ name, avatarUrl, enabled, waitForWelcome = fal
   const runAction = (action?: AssistantAction, allowExternal = false) => {
     if (!action) return;
     if (action.type === "scroll") {
+      if (action.target === "#github") {
+        window.dispatchEvent(new Event("portfolio:agent-github"));
+      }
       if (action.target === "#") {
         window.scrollTo({ top: 0, behavior: "smooth" });
       } else {

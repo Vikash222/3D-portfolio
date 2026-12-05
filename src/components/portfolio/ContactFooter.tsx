@@ -39,12 +39,14 @@ export function ContactFooter({ data }: { data: PortfolioData }) {
                       Synced Resume
                     </Link>
                   </Button>
-                  <Button asChild variant="outline" size="sm">
-                    <Link href="/card">
-                      <QrCode className="mr-1.5 h-3.5 w-3.5 text-primary" />
-                      QR Card
-                    </Link>
-                  </Button>
+                  {(data.idCard?.enabled ?? true) && (
+                    <Button asChild variant="outline" size="sm">
+                      <Link href="/card">
+                        <QrCode className="mr-1.5 h-3.5 w-3.5 text-primary" />
+                        ID Card
+                      </Link>
+                    </Button>
+                  )}
                   {profile.resumeUrl && <ResumePdfButton href={profile.resumeUrl} />}
                   {profile.github && (
                     <a href={normalizeExternalUrl(profile.github)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 hover:text-primary">

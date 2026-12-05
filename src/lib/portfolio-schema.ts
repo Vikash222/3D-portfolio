@@ -61,6 +61,26 @@ export const referralSchema = z.object({
   description: z.string(),
 });
 
+export const idCardSchema = z.object({
+  enabled: z.boolean().default(true),
+  orgName: z.string().default("MRVIKASH ENGINEERING"),
+  orgSubtitle: z.string().default("VERIFIED SOFTWARE & AI/ML CREDENTIAL"),
+  designation: z.string().default("Full-Stack & AI/ML Developer"),
+  badgeNumber: z.string().default("VK-2026-DEV"),
+  department: z.string().default("CSE · Cohort 2028"),
+  validThru: z.string().default("DEC 2028"),
+  phone: z.string().default(""),
+  bloodGroup: z.string().default(""),
+  qrMode: z.enum(["portfolio", "card", "resume", "vcard", "custom"]).default("portfolio"),
+  customQrUrl: z.string().default(""),
+  cardStyle: z.enum(["lanyard-obsidian", "executive-slate", "minimal-ivory"]).default("lanyard-obsidian"),
+  showQr: z.boolean().default(true),
+  showPhoto: z.boolean().default(true),
+  showSignature: z.boolean().default(true),
+});
+
+export const DEFAULT_ID_CARD: z.infer<typeof idCardSchema> = idCardSchema.parse({});
+
 export const seoSchema = z.object({
   title: z.string().min(1),
   description: z.string().min(1),
@@ -122,6 +142,7 @@ export const portfolioSchema = z.object({
   achievements: z.array(achievementSchema),
   media: z.array(mediaItemSchema),
   referrals: z.array(referralSchema).optional().default([]),
+  idCard: idCardSchema.optional().default(DEFAULT_ID_CARD),
   seo: seoSchema.optional().default(DEFAULT_SEO),
   updatedAt: z.string(),
 });
@@ -134,3 +155,4 @@ export type EducationItem = z.infer<typeof educationSchema>;
 export type MetricItem = z.infer<typeof metricSchema>;
 export type MediaItem = z.infer<typeof mediaItemSchema>;
 export type ReferralItem = z.infer<typeof referralSchema>;
+export type IdCardConfig = z.infer<typeof idCardSchema>;

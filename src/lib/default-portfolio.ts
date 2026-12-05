@@ -1,4 +1,4 @@
-import { DEFAULT_SEO, type PortfolioData } from "./portfolio-schema";
+import { DEFAULT_ID_CARD, DEFAULT_SEO, type PortfolioData } from "./portfolio-schema";
 
 export const DEFAULT_PORTFOLIO: PortfolioData = {
   profile: {
@@ -289,6 +289,7 @@ export const DEFAULT_PORTFOLIO: PortfolioData = {
     },
   ],
   referrals: [],
+  idCard: DEFAULT_ID_CARD,
   seo: DEFAULT_SEO,
   updatedAt: "2026-12-05T12:45:00.000Z",
 };

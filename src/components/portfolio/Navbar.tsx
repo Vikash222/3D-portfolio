@@ -51,12 +51,14 @@ export function Navbar({ data }: { data: PortfolioData }) {
           ))}
         </nav>
         <div className="flex items-center gap-2">
-          <Button asChild variant="outline" size="sm" title="Digital Visiting Card & QR">
-            <Link href="/card">
-              <QrCode className="mr-1.5 h-3.5 w-3.5 text-primary" />
-              <span className="hidden sm:inline">Card</span>
-            </Link>
-          </Button>
+          {(data.idCard?.enabled ?? true) && (
+            <Button asChild variant="outline" size="sm" title="Digital ID Card & QR">
+              <Link href="/card">
+                <QrCode className="mr-1.5 h-3.5 w-3.5 text-primary" />
+                <span className="hidden sm:inline">ID Card</span>
+              </Link>
+            </Button>
+          )}
           <Button asChild size="sm">
             <Link href="/resume">
               <FileDown className="mr-1.5 h-3.5 w-3.5" />

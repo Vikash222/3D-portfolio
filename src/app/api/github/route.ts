@@ -8,6 +8,6 @@ export async function GET() {
   const insights = await fetchGitHubInsights(portfolio.profile.github);
   return NextResponse.json(
     { insights },
-    { headers: { "Cache-Control": "public, max-age=300" } },
+    { headers: { "Cache-Control": "public, s-maxage=900, stale-while-revalidate=3600" } },
   );
 }

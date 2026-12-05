@@ -22,6 +22,7 @@ import { portfolioSchema, type PortfolioData } from "@/lib/portfolio-schema";
 import { AiLogsPanel } from "./AiLogsPanel";
 import { AnalyticsSummaryCard } from "./AnalyticsSummaryCard";
 import { CmsLogin } from "./CmsLogin";
+import { IdCardPanel } from "./IdCardPanel";
 import { InboxPanel } from "./InboxPanel";
 import { MediaPanel } from "./MediaPanel";
 import { ProfilePanel } from "./ProfilePanel";
@@ -243,6 +244,7 @@ export function CmsStudio({
             <TabsTrigger value="skills">Skills, Education & Honors</TabsTrigger>
             <TabsTrigger value="media">Media Library ({data.media.length})</TabsTrigger>
             <TabsTrigger value="referrals">Referrals ({data.referrals.length})</TabsTrigger>
+            <TabsTrigger value="id-card">ID Card</TabsTrigger>
             <TabsTrigger value="inbox">
               Inbox ({messages.filter((m) => !m.read).length > 0 ? `${messages.filter((m) => !m.read).length} new` : messages.length})
             </TabsTrigger>
@@ -266,6 +268,9 @@ export function CmsStudio({
           </TabsContent>
           <TabsContent value="referrals">
             <ReferralsPanel data={data} onChange={updateDraft} />
+          </TabsContent>
+          <TabsContent value="id-card">
+            <IdCardPanel data={data} onChange={updateDraft} />
           </TabsContent>
           <TabsContent value="inbox">
             <InboxPanel messages={messages} alertsConfig={alertsConfig} onChange={setMessages} />
