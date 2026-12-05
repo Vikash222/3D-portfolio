@@ -1,0 +1,188 @@
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import {
+  maskAlertsConfig,
+  readAlertsConfig,
+  saveAlertsConfig,
+} from "../src/lib/alerts-store";
+import {
+  readAnalytics,
+  resetAnalytics,
+  trackAnalyticsEvent,
+} from "../src/lib/analytics-store";
+import {
+  addMessage,
+  contactInputSchema,
+  deleteMessage,
+  markAllMessagesRead,
+  readMessages,
+  updateMessage,
+} from "../src/lib/messages-store";
+import { createSessionToken, verifyPassword, verifySessionToken } from "../src/lib/auth";
+import { DEFAULT_PORTFOLIO } from "../src/lib/default-portfolio";
+import { portfolioSchema } from "../src/lib/portfolio-schema";
+import { readPortfolio, resetPortfolio, savePortfolio } from "../src/lib/portfolio-store";
+import { resolveThemeTokens } from "../src/lib/themes";
+import { normalizeExternalUrl } from "../src/lib/url";
+
+test("DEFAULT_PORTFOLIO matches strict schema and PDF dataset", () => {
+  const parsed = portfolioSchema.safeParse(DEFAULT_PORTFOLIO);
+  assert.equal(parsed.success, true);
+  assert.equal(DEFAULT_PORTFOLIO.projects.length, 9);
+  assert.equal(DEFAULT_PORTFOLIO.skills.length, 5);
+  assert.equal(DEFAULT_PORTFOLIO.achievements.length, 4);
+  assert.equal(DEFAULT_PORTFOLIO.profile.email, "emails.vikash@gmail.com");
+  assert.equal(DEFAULT_PORTFOLIO.profile.logoUrl, "/images/vikash-closeup.jpg");
+
+  const profileWithoutLogo: Partial<typeof DEFAULT_PORTFOLIO.profile> = {
+    ...DEFAULT_PORTFOLIO.profile,
+  };
+  delete profileWithoutLogo.logoUrl;
+  const legacyParsed = portfolioSchema.safeParse({
+    ...DEFAULT_PORTFOLIO,
+    profile: profileWithoutLogo,
+  });
+  assert.equal(legacyParsed.success, true);
+  assert.equal(legacyParsed.data?.profile.logoUrl, "/images/vikash-closeup.jpg");
+  assert.equal(legacyParsed.data?.seo.title, DEFAULT_PORTFOLIO.seo.title);
+});
+
+test("resolveThemeTokens handles presets and custom hex overrides", () => {
+  const gold = resolveThemeTokens("obsidian-gold");
+  assert.equal(gold.accent, "#D4AF37");
+  assert.equal(gold.isDark, true);
+
+  const ivory = resolveThemeTokens("ivory-bronze", "#C2410C");
+  assert.equal(ivory.isDark, false);
+  assert.equal(ivory.accent, "#C2410C");
+
+  const fallback = resolveThemeTokens("royal-amber", "not-a-hex");
+  assert.equal(fallback.accent, "#F59E0B");
+});
+
+test("normalizeExternalUrl adds https scheme when omitted", () => {
+  assert.equal(normalizeExternalUrl("linkedin.com/in/vikash"), "https://linkedin.com/in/vikash");
+  assert.equal(normalizeExternalUrl("https://linkedin.com/in/vikash"), "https://linkedin.com/in/vikash");
+  assert.equal(normalizeExternalUrl("  "), "");
+});
+
+test("CMS auth verifies passwords and signed session tokens", () => {
+  assert.equal(verifyPassword("Vikash@2026"), true);
+  assert.equal(verifyPassword("wrong-pass"), false);
+
+  const now = 1_700_000_000_000;
+  const token = createSessionToken(now);
+  assert.equal(verifySessionToken(token, now + 1000), true);
+  assert.equal(verifySessionToken(`${token}tampered`, now + 1000), false);
+  assert.equal(verifySessionToken(token, now + 1000 * 60 * 60 * 24 * 8), false);
+});
+
+test("portfolio store persists edits and resets to PDF defaults", async () => {
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "vk-cms-"));
+  const filePath = path.join(tmpDir, "portfolio.json");
+  try {
+    const initial = await readPortfolio(filePath);
+    assert.equal(initial.profile.name, "Vikash Kumar");
+
+    const updated = await savePortfolio(
+      {
+        ...initial,
+        theme: { ...initial.theme, presetId: "royal-amber" },
+        profile: { ...initial.profile, location: "Chandigarh, India" },
+      },
+      filePath,
+    );
+    assert.equal(updated.theme.presetId, "royal-amber");
+
+    const reloaded = await readPortfolio(filePath);
+    assert.equal(reloaded.profile.location, "Chandigarh, India");
+
+    const reset = await resetPortfolio(filePath);
+    assert.equal(reset.profile.location, "Kapurthala, Punjab");
+    assert.equal(reset.theme.presetId, "obsidian-gold");
+  } finally {
+    await fs.rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("analytics store tracks views, downloads, project clicks, and resets", async () => {
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "vk-analytics-"));
+  const filePath = path.join(tmpDir, "analytics.json");
+  try {
+    let data = await readAnalytics(filePath);
+    assert.equal(data.pageViews, 0);
+
+    await trackAnalyticsEvent("view", filePath, "2026-12-05");
+    await trackAnalyticsEvent("resume_download", filePath, "2026-12-05");
+    await trackAnalyticsEvent("project_click", filePath, "2026-12-05");
+    data = await trackAnalyticsEvent("contact_submit", filePath, "2026-12-05");
+
+    assert.equal(data.pageViews, 1);
+    assert.equal(data.resumeDownloads, 1);
+    assert.equal(data.projectClicks, 1);
+    assert.equal(data.contactSubmits, 1);
+    assert.deepEqual(data.daily["2026-12-05"], { views: 1, downloads: 1 });
+
+    data = await resetAnalytics(filePath);
+    assert.equal(data.pageViews, 0);
+    assert.equal(data.resumeDownloads, 0);
+  } finally {
+    await fs.rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("alerts store preserves existing secrets and masks public DTO", async () => {
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "vk-alerts-"));
+  const filePath = path.join(tmpDir, "alerts.json");
+  try {
+    await saveAlertsConfig(
+      { enabled: true, provider: "smtp", smtpPass: "app-secret-123", recipientEmail: "emails.vikash@gmail.com" },
+      filePath,
+    );
+    const updated = await saveAlertsConfig({ enabled: false, smtpPass: "" }, filePath);
+    assert.equal(updated.smtpPass, "app-secret-123");
+
+    const loaded = await readAlertsConfig(filePath);
+    const masked = maskAlertsConfig(loaded);
+    assert.equal(masked.smtpPass, "");
+    assert.equal(masked.hasSmtpPass, true);
+  } finally {
+    await fs.rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("inbox store adds, marks read/starred, marks all read, and deletes messages", async () => {
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "vk-inbox-"));
+  const filePath = path.join(tmpDir, "messages.json");
+  try {
+    assert.equal(contactInputSchema.safeParse({ senderName: "", senderEmail: "bad", subject: "Hi", message: "Test" }).success, false);
+
+    const m1 = await addMessage(
+      { senderName: "Aarav", senderEmail: "aarav@example.com", subject: "SWE Role", message: "Interested in hiring you." },
+      filePath,
+    );
+    const m2 = await addMessage(
+      { senderName: "Priya", senderEmail: "priya@example.com", subject: "AI Project", message: "Let's collaborate." },
+      filePath,
+    );
+    assert.equal(m1.read, false);
+    let list = await readMessages(filePath);
+    assert.equal(list.length, 2);
+
+    list = await updateMessage(m1.id, { read: true, starred: true }, filePath);
+    assert.equal(list.find((m) => m.id === m1.id)?.starred, true);
+    assert.equal(list.find((m) => m.id === m2.id)?.read, false);
+
+    list = await markAllMessagesRead(filePath);
+    assert.equal(list.every((m) => m.read), true);
+
+    list = await deleteMessage(m1.id, filePath);
+    assert.equal(list.length, 1);
+    assert.equal(list[0]?.id, m2.id);
+  } finally {
+    await fs.rm(tmpDir, { recursive: true, force: true });
+  }
+});

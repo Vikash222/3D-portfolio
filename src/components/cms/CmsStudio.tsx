@@ -1,0 +1,279 @@
+"use client";
+
+import { useState, type ChangeEvent } from "react";
+import Link from "next/link";
+import { Download, ExternalLink, FileText, LogOut, RotateCcw, Save, Upload } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import type { MaskedAlertsConfig } from "@/lib/alerts-store";
+import type { AnalyticsData } from "@/lib/analytics-store";
+import type { InboxMessage } from "@/lib/messages-store";
+import { portfolioSchema, type PortfolioData } from "@/lib/portfolio-schema";
+import { AnalyticsSummaryCard } from "./AnalyticsSummaryCard";
+import { CmsLogin } from "./CmsLogin";
+import { InboxPanel } from "./InboxPanel";
+import { MediaPanel } from "./MediaPanel";
+import { ProfilePanel } from "./ProfilePanel";
+import { ProjectsPanel } from "./ProjectsPanel";
+import { SkillsAndTimelinePanel } from "./SkillsAndTimelinePanel";
+import { ThemeLayoutPanel } from "./ThemeLayoutPanel";
+
+interface CmsStudioProps {
+  initialAuthed: boolean;
+  initialData: PortfolioData | null;
+  initialMessages: InboxMessage[];
+  initialAnalytics: AnalyticsData;
+  initialAlerts: MaskedAlertsConfig;
+}
+
+export function CmsStudio({
+  initialAuthed,
+  initialData,
+  initialMessages,
+  initialAnalytics,
+  initialAlerts,
+}: CmsStudioProps) {
+  const [authed, setAuthed] = useState(initialAuthed);
+  const [data, setData] = useState<PortfolioData | null>(initialData);
+  const [messages, setMessages] = useState<InboxMessage[]>(initialMessages);
+  const [analytics, setAnalytics] = useState<AnalyticsData>(initialAnalytics);
+  const [alertsConfig, setAlertsConfig] = useState<MaskedAlertsConfig>(initialAlerts);
+  const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [status, setStatus] = useState("");
+  const [resetOpen, setResetOpen] = useState(false);
+
+  const loadPortfolio = async () => {
+    const [dataRes, msgRes, anRes, alRes] = await Promise.all([
+      fetch("/api/portfolio", { cache: "no-store" }),
+      fetch("/api/messages", { cache: "no-store" }),
+      fetch("/api/analytics", { cache: "no-store" }),
+      fetch("/api/alerts", { cache: "no-store" }),
+    ]);
+    if (dataRes.ok) {
+      setData((await dataRes.json()) as PortfolioData);
+      if (msgRes.ok) {
+        const msgJson = (await msgRes.json()) as { messages: InboxMessage[] };
+        setMessages(msgJson.messages);
+      }
+      if (anRes.ok) setAnalytics((await anRes.json()) as AnalyticsData);
+      if (alRes.ok) {
+        const alJson = (await alRes.json()) as { config: MaskedAlertsConfig };
+        setAlertsConfig(alJson.config);
+      }
+      setAuthed(true);
+      setDirty(false);
+    }
+  };
+
+  const updateDraft = (next: PortfolioData) => {
+    setData(next);
+    setDirty(true);
+    setStatus("");
+  };
+
+  const handleSave = async () => {
+    if (!data) return;
+    setSaving(true);
+    setStatus("");
+    try {
+      const res = await fetch("/api/portfolio", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      const body = (await res.json()) as { data?: PortfolioData; error?: string };
+      if (!res.ok || !body.data) {
+        setStatus(body.error ?? "Save failed");
+        return;
+      }
+      setData(body.data);
+      setDirty(false);
+      setStatus("Saved & published to live portfolio");
+    } catch {
+      setStatus("Network error while saving");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleReset = async () => {
+    const res = await fetch("/api/portfolio", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "reset" }),
+    });
+    if (res.ok) {
+      const body = (await res.json()) as { data: PortfolioData };
+      setData(body.data);
+      setDirty(false);
+      setStatus("Reset to original PDF resume data");
+    }
+    setResetOpen(false);
+  };
+
+  const handleExport = () => {
+    if (!data) return;
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "vikash-portfolio-cms.json";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImport = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const parsed = portfolioSchema.safeParse(JSON.parse(await file.text()));
+      if (!parsed.success) {
+        setStatus("Invalid portfolio JSON format");
+        return;
+      }
+      updateDraft(parsed.data);
+      setStatus("Imported JSON into draft — click Save All Changes to publish");
+    } catch {
+      setStatus("Failed to parse JSON file");
+    } finally {
+      e.target.value = "";
+    }
+  };
+
+  const handleLogout = async () => {
+    await fetch("/api/auth", { method: "DELETE" });
+    setAuthed(false);
+    setData(null);
+    setMessages([]);
+  };
+
+  if (!authed) return <CmsLogin onSuccess={() => void loadPortfolio()} />;
+  if (!data) {
+    return (
+      <div className="dark flex min-h-screen items-center justify-center bg-background font-mono text-sm text-primary">
+        Loading portfolio workspace...
+      </div>
+    );
+  }
+
+  return (
+    <div className="dark min-h-screen bg-background text-foreground">
+      <header className="sticky top-0 z-40 border-b border-border bg-card/90 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-3">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary font-mono text-xs font-bold text-primary-foreground">
+              CMS
+            </span>
+            <div>
+              <h1 className="font-heading text-base font-bold sm:text-lg">Portfolio CMS Studio</h1>
+              <p className="text-xs text-muted-foreground">
+                {status || (dirty ? "Unsaved edits" : `Last published ${new Date(data.updatedAt).toLocaleString()}`)}
+              </p>
+            </div>
+            {dirty && <Badge variant="secondary">Draft Modified</Badge>}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={handleExport}>
+              <Download className="mr-1.5 h-3.5 w-3.5" />
+              Export
+            </Button>
+            <Button asChild variant="outline" size="sm">
+              <label className="cursor-pointer">
+                <Upload className="mr-1.5 h-3.5 w-3.5" />
+                Import
+                <input type="file" accept="application/json" className="hidden" onChange={handleImport} />
+              </label>
+            </Button>
+            <Button type="button" variant="outline" size="sm" onClick={() => setResetOpen(true)}>
+              <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+              Reset
+            </Button>
+            <Button asChild variant="secondary" size="sm">
+              <Link href="/resume" target="_blank">
+                <FileText className="mr-1.5 h-3.5 w-3.5" />
+                Resume
+              </Link>
+            </Button>
+            <Button asChild variant="secondary" size="sm">
+              <Link href="/" target="_blank">
+                <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
+                View Live
+              </Link>
+            </Button>
+            <Button type="button" size="sm" onClick={handleSave} disabled={saving}>
+              <Save className="mr-1.5 h-3.5 w-3.5" />
+              {saving ? "Saving..." : "Save & Publish"}
+            </Button>
+            <Button type="button" variant="ghost" size="icon" onClick={handleLogout} title="Sign Out">
+              <LogOut className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+        <AnalyticsSummaryCard analytics={analytics} onChange={setAnalytics} />
+        <Tabs defaultValue="profile" className="space-y-6">
+          <TabsList className="flex h-auto flex-wrap justify-start gap-1 bg-card p-1">
+            <TabsTrigger value="profile">Profile & Portraits</TabsTrigger>
+            <TabsTrigger value="theme">Theme & Sections</TabsTrigger>
+            <TabsTrigger value="projects">Projects ({data.projects.length})</TabsTrigger>
+            <TabsTrigger value="skills">Skills, Education & Honors</TabsTrigger>
+            <TabsTrigger value="media">Media Library ({data.media.length})</TabsTrigger>
+            <TabsTrigger value="inbox">
+              Inbox ({messages.filter((m) => !m.read).length > 0 ? `${messages.filter((m) => !m.read).length} new` : messages.length})
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="profile">
+            <ProfilePanel data={data} onChange={updateDraft} />
+          </TabsContent>
+          <TabsContent value="theme">
+            <ThemeLayoutPanel data={data} onChange={updateDraft} />
+          </TabsContent>
+          <TabsContent value="projects">
+            <ProjectsPanel data={data} onChange={updateDraft} />
+          </TabsContent>
+          <TabsContent value="skills">
+            <SkillsAndTimelinePanel data={data} onChange={updateDraft} />
+          </TabsContent>
+          <TabsContent value="media">
+            <MediaPanel data={data} onChange={updateDraft} />
+          </TabsContent>
+          <TabsContent value="inbox">
+            <InboxPanel messages={messages} alertsConfig={alertsConfig} onChange={setMessages} />
+          </TabsContent>
+        </Tabs>
+      </main>
+
+      <Dialog open={resetOpen} onOpenChange={setResetOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Reset Portfolio to PDF Defaults?</DialogTitle>
+            <DialogDescription>
+              This restores all text, projects, skills, and themes back to the original resume seed.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setResetOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="button" variant="destructive" onClick={handleReset}>
+              Confirm Reset
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
