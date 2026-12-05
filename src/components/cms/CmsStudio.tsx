@@ -3,7 +3,22 @@
 import { useEffect, useState, type ChangeEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Download, ExternalLink, FileText, LogOut, RotateCcw, Save, Upload } from "lucide-react";
+import {
+  ArrowLeft,
+  Download,
+  ExternalLink,
+  FileText,
+  FolderGit2,
+  Home,
+  LogOut,
+  Mail,
+  Palette,
+  RotateCcw,
+  Save,
+  SlidersHorizontal,
+  Upload,
+  User,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,7 +37,7 @@ import { portfolioSchema, type PortfolioData } from "@/lib/portfolio-schema";
 import { AdminLogoLoader, AdminOpeningSplash } from "./AdminLogoLoader";
 import { AdminInstallButton } from "./AdminPwaControls";
 import { AiLogsPanel } from "./AiLogsPanel";
-import { AnalyticsSummaryCard } from "./AnalyticsSummaryCard";
+import { CmsHomeScreen } from "./CmsHomeScreen";
 import { CmsLogin } from "./CmsLogin";
 import { IdCardPanel } from "./IdCardPanel";
 import { InboxPanel } from "./InboxPanel";
@@ -32,6 +47,19 @@ import { ProjectsPanel } from "./ProjectsPanel";
 import { ReferralsPanel } from "./ReferralsPanel";
 import { SkillsAndTimelinePanel } from "./SkillsAndTimelinePanel";
 import { ThemeLayoutPanel } from "./ThemeLayoutPanel";
+
+const SECTION_TITLES: Record<string, string> = {
+  home: "Home",
+  profile: "Profile & Portraits",
+  theme: "Theme & Sections",
+  projects: "Projects",
+  skills: "Skills, Education & Honors",
+  media: "Media Library",
+  referrals: "Referrals",
+  "id-card": "Contact Card",
+  inbox: "Inbox",
+  "ai-logs": "AI Questions",
+};
 
 interface CmsStudioProps {
   initialAuthed: boolean;
@@ -61,14 +89,20 @@ export function CmsStudio({
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState("");
   const [resetOpen, setResetOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState("profile");
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState("home");
+
+  const switchTab = (nextTab: string) => {
+    setActiveTab(nextTab);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   useEffect(() => {
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js", { scope: "/admin" }).catch(() => {});
     }
     const tabParam = new URLSearchParams(window.location.search).get("tab");
-    if (tabParam) {
+    if (tabParam && tabParam in SECTION_TITLES) {
       const t = setTimeout(() => setActiveTab(tabParam), 0);
       return () => clearTimeout(t);
     }
@@ -182,6 +216,15 @@ export function CmsStudio({
 
   const brandLogo = data?.profile.logoUrl || data?.profile.heroPortrait || initialLogoUrl;
   const brandName = data?.profile.name || initialOwnerName;
+  const unreadInboxCount = messages.filter((m) => !m.read).length;
+
+  const mobileNavItems = [
+    { id: "home", label: "Home", icon: Home },
+    { id: "inbox", label: "Inbox", icon: Mail, badge: unreadInboxCount },
+    { id: "projects", label: "Projects", icon: FolderGit2 },
+    { id: "theme", label: "Theme", icon: Palette },
+    { id: "profile", label: "Profile", icon: User },
+  ];
 
   if (!authed) {
     return (
@@ -203,8 +246,8 @@ export function CmsStudio({
     <div className="dark min-h-screen bg-background text-foreground">
       <AdminOpeningSplash logoUrl={brandLogo} name={brandName} />
       <header className="sticky top-0 z-40 border-b border-border bg-card/90 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-2.5 sm:px-6 sm:py-3">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
             <Image
               src={brandLogo}
               alt={brandName}
@@ -212,58 +255,89 @@ export function CmsStudio({
               height={36}
               className="h-9 w-9 shrink-0 rounded-full border border-primary/60 bg-black object-cover object-top"
             />
-            <div className="min-w-0 flex-1">
-              <h1 className="truncate font-heading text-base font-bold sm:text-lg">{brandName}</h1>
-              <p className="truncate text-xs text-muted-foreground">
-                {status || (dirty ? "Unsaved edits" : `Last published ${new Date(data.updatedAt).toLocaleString()}`)}
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h1 className="truncate font-heading text-sm font-bold sm:text-lg">{brandName}</h1>
+                {dirty && <Badge variant="secondary" className="hidden shrink-0 sm:inline-flex">Draft</Badge>}
+              </div>
+              <p className="truncate text-[11px] text-muted-foreground sm:text-xs">
+                {status || (dirty ? "Unsaved changes — tap Save" : "CMS Studio · Ready")}
               </p>
             </div>
-            {dirty && <Badge variant="secondary" className="shrink-0">Draft Modified</Badge>}
           </div>
-          <div className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto sm:justify-end">
-            <AdminInstallButton />
-            <Button type="button" variant="outline" size="sm" onClick={handleExport}>
-              <Download className="mr-1.5 h-3.5 w-3.5" />
-              Export
-            </Button>
-            <Button asChild variant="outline" size="sm">
-              <label className="cursor-pointer">
-                <Upload className="mr-1.5 h-3.5 w-3.5" />
-                Import
-                <input type="file" accept="application/json" className="hidden" onChange={handleImport} />
-              </label>
-            </Button>
-            <Button type="button" variant="outline" size="sm" onClick={() => setResetOpen(true)}>
-              <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
-              Reset
-            </Button>
-            <Button asChild variant="secondary" size="sm">
-              <Link href="/resume" target="_blank">
-                <FileText className="mr-1.5 h-3.5 w-3.5" />
-                Resume
-              </Link>
-            </Button>
-            <Button asChild variant="secondary" size="sm">
-              <Link href="/" target="_blank">
-                <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
-                View Live
-              </Link>
-            </Button>
-            <Button type="button" size="sm" onClick={handleSave} disabled={saving}>
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            <div className="hidden items-center gap-1.5 md:flex">
+              <AdminInstallButton />
+              <Button type="button" variant="outline" size="sm" onClick={handleExport}>
+                <Download className="mr-1.5 h-3.5 w-3.5" />
+                Export
+              </Button>
+              <Button asChild variant="outline" size="sm">
+                <label className="cursor-pointer">
+                  <Upload className="mr-1.5 h-3.5 w-3.5" />
+                  Import
+                  <input type="file" accept="application/json" className="hidden" onChange={handleImport} />
+                </label>
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => setResetOpen(true)}>
+                <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+                Reset
+              </Button>
+              <Button asChild variant="secondary" size="sm">
+                <Link href="/resume" target="_blank">
+                  <FileText className="mr-1.5 h-3.5 w-3.5" />
+                  Resume
+                </Link>
+              </Button>
+              <Button asChild variant="secondary" size="sm">
+                <Link href="/" target="_blank">
+                  <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
+                  View Live
+                </Link>
+              </Button>
+            </div>
+
+            <Button type="button" size="sm" variant={dirty ? "default" : "secondary"} onClick={handleSave} disabled={saving}>
               <Save className="mr-1.5 h-3.5 w-3.5" />
-              {saving ? "Saving..." : "Save & Publish"}
+              <span className="sm:hidden">{saving ? "Saving" : dirty ? "Save*" : "Save"}</span>
+              <span className="hidden sm:inline">{saving ? "Saving..." : "Save & Publish"}</span>
             </Button>
-            <Button type="button" variant="ghost" size="icon" onClick={handleLogout} title="Sign Out">
+
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={() => setToolsOpen(true)}
+              title="Tools & Backup"
+              className="md:hidden"
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+            </Button>
+
+            <Button type="button" variant="ghost" size="icon" onClick={handleLogout} title="Sign Out" className="hidden md:inline-flex">
               <LogOut className="h-4 w-4" />
             </Button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-        <AnalyticsSummaryCard analytics={analytics} onChange={setAnalytics} />
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="flex w-full flex-wrap justify-start gap-1.5 bg-card p-1.5">
+      <main className="mx-auto max-w-7xl px-4 pb-24 pt-5 sm:px-6 md:pb-10 md:pt-7">
+        <Tabs value={activeTab} onValueChange={switchTab} className="space-y-5">
+          {activeTab !== "home" && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-card/70 px-3 py-2 md:hidden">
+              <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => switchTab("home")}>
+                <ArrowLeft className="mr-1 h-3.5 w-3.5" />
+                Home
+              </Button>
+              <span className="truncate font-heading text-xs font-semibold text-primary">
+                {SECTION_TITLES[activeTab] ?? activeTab}
+              </span>
+            </div>
+          )}
+
+          <TabsList className="hidden w-full flex-wrap justify-start gap-1.5 bg-card p-1.5 md:flex">
+            <TabsTrigger value="home" className="flex-none px-2.5 py-1.5 text-xs sm:text-sm">Home</TabsTrigger>
             <TabsTrigger value="profile" className="flex-none px-2.5 py-1.5 text-xs sm:text-sm">Profile & Portraits</TabsTrigger>
             <TabsTrigger value="theme" className="flex-none px-2.5 py-1.5 text-xs sm:text-sm">Theme & Sections</TabsTrigger>
             <TabsTrigger value="projects" className="flex-none px-2.5 py-1.5 text-xs sm:text-sm">Projects ({data.projects.length})</TabsTrigger>
@@ -272,11 +346,24 @@ export function CmsStudio({
             <TabsTrigger value="referrals" className="flex-none px-2.5 py-1.5 text-xs sm:text-sm">Referrals ({data.referrals.length})</TabsTrigger>
             <TabsTrigger value="id-card" className="flex-none px-2.5 py-1.5 text-xs sm:text-sm">Contact Card</TabsTrigger>
             <TabsTrigger value="inbox" className="flex-none px-2.5 py-1.5 text-xs sm:text-sm">
-              Inbox ({messages.filter((m) => !m.read).length > 0 ? `${messages.filter((m) => !m.read).length} new` : messages.length})
+              Inbox ({unreadInboxCount > 0 ? `${unreadInboxCount} new` : messages.length})
             </TabsTrigger>
             <TabsTrigger value="ai-logs" className="flex-none px-2.5 py-1.5 text-xs sm:text-sm">AI Questions ({aiLogs.length})</TabsTrigger>
           </TabsList>
 
+          <TabsContent value="home">
+            <CmsHomeScreen
+              data={data}
+              messages={messages}
+              aiLogs={aiLogs}
+              analytics={analytics}
+              onAnalyticsChange={setAnalytics}
+              onNavigate={switchTab}
+              onToggleAvailability={(available) =>
+                updateDraft({ ...data, profile: { ...data.profile, isAvailable: available } })
+              }
+            />
+          </TabsContent>
           <TabsContent value="profile">
             <ProfilePanel data={data} onChange={updateDraft} />
           </TabsContent>
@@ -306,6 +393,111 @@ export function CmsStudio({
           </TabsContent>
         </Tabs>
       </main>
+
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
+        <div className="mx-auto grid max-w-md grid-cols-5">
+          {mobileNavItems.map(({ id, label, icon: Icon, badge }) => {
+            const active = activeTab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => switchTab(id)}
+                className={`relative flex flex-col items-center justify-center gap-0.5 py-2.5 text-[11px] font-medium transition ${
+                  active ? "text-primary" : "text-muted-foreground"
+                }`}
+              >
+                <div className="relative">
+                  <Icon className="h-4 w-4" />
+                  {typeof badge === "number" && badge > 0 && (
+                    <span className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-primary-foreground">
+                      {badge > 9 ? "9+" : badge}
+                    </span>
+                  )}
+                </div>
+                <span>{label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
+      <Dialog open={toolsOpen} onOpenChange={setToolsOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>CMS Tools &amp; Backup</DialogTitle>
+            <DialogDescription>
+              Install the app, preview pages, back up JSON, or sign out.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-2">
+            <AdminInstallButton />
+            <Button asChild variant="outline" className="justify-start">
+              <Link href="/" target="_blank" onClick={() => setToolsOpen(false)}>
+                <ExternalLink className="mr-2 h-4 w-4" />
+                View Live Portfolio
+              </Link>
+            </Button>
+            <Button asChild variant="outline" className="justify-start">
+              <Link href="/resume" target="_blank" onClick={() => setToolsOpen(false)}>
+                <FileText className="mr-2 h-4 w-4" />
+                Open Resume Preview
+              </Link>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="justify-start"
+              onClick={() => {
+                handleExport();
+                setToolsOpen(false);
+              }}
+            >
+              <Download className="mr-2 h-4 w-4" />
+              Export Backup JSON
+            </Button>
+            <Button asChild variant="outline" className="justify-start">
+              <label className="cursor-pointer">
+                <Upload className="mr-2 h-4 w-4" />
+                Import Backup JSON
+                <input
+                  type="file"
+                  accept="application/json"
+                  className="hidden"
+                  onChange={(e) => {
+                    void handleImport(e);
+                    setToolsOpen(false);
+                  }}
+                />
+              </label>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="justify-start text-amber-400"
+              onClick={() => {
+                setToolsOpen(false);
+                setResetOpen(true);
+              }}
+            >
+              <RotateCcw className="mr-2 h-4 w-4" />
+              Reset to Default Resume
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              className="justify-start"
+              onClick={() => {
+                setToolsOpen(false);
+                void handleLogout();
+              }}
+            >
+              <LogOut className="mr-2 h-4 w-4" />
+              Sign Out
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={resetOpen} onOpenChange={setResetOpen}>
         <DialogContent>

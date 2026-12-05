@@ -27,6 +27,7 @@ export function AiLogsPanel({ logs, onChange }: Props) {
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [selected, setSelected] = useState<AiChatLog | null>(null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -116,7 +117,11 @@ export function AiLogsPanel({ logs, onChange }: Props) {
       ) : (
         <div className="grid gap-4">
           {filtered.map((log) => (
-            <Card key={log.id}>
+            <Card
+              key={log.id}
+              onClick={() => setSelected(log)}
+              className="cursor-pointer transition-colors hover:border-primary/60"
+            >
               <CardHeader className="flex flex-row items-start justify-between gap-3 pb-2">
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
@@ -135,14 +140,17 @@ export function AiLogsPanel({ logs, onChange }: Props) {
                   type="button"
                   size="icon-xs"
                   variant="ghost"
-                  onClick={() => void removeLog(log.id)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    void removeLog(log.id);
+                  }}
                   title="Delete entry"
                 >
                   <Trash2 className="h-3.5 w-3.5 text-muted-foreground hover:text-destructive" />
                 </Button>
               </CardHeader>
               <CardContent>
-                <p className="rounded-lg border border-border bg-background/60 p-3 text-sm leading-relaxed text-muted-foreground">
+                <p className="line-clamp-3 rounded-lg border border-border bg-background/60 p-3 text-sm leading-relaxed text-muted-foreground">
                   {log.reply}
                 </p>
               </CardContent>
@@ -150,6 +158,28 @@ export function AiLogsPanel({ logs, onChange }: Props) {
           ))}
         </div>
       )}
+
+      <Dialog open={Boolean(selected)} onOpenChange={(open) => !open && setSelected(null)}>
+        {selected && (
+          <DialogContent className="max-w-lg border-border bg-card text-card-foreground">
+            <DialogHeader>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant={selected.inputMode === "voice" ? "default" : "secondary"} className="text-[10px]">
+                  {selected.inputMode}
+                </Badge>
+                <Badge variant="outline" className="text-[10px]">
+                  {selected.engine}
+                </Badge>
+                <span className="text-xs text-muted-foreground">{new Date(selected.createdAt).toLocaleString()}</span>
+              </div>
+              <DialogTitle className="pt-2 font-heading text-lg leading-snug">{selected.question}</DialogTitle>
+            </DialogHeader>
+            <div className="max-h-[45vh] overflow-y-auto rounded-xl border border-border bg-background/80 p-4 text-sm leading-relaxed whitespace-pre-wrap break-words">
+              {selected.reply}
+            </div>
+          </DialogContent>
+        )}
+      </Dialog>
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent>

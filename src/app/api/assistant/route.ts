@@ -4,6 +4,7 @@ import { addAiLog } from "@/lib/ai-logs-store";
 import { answerAsVikash, answerAudioAsVikash, evaluateJdMatch } from "@/lib/assistant-engine";
 import { readPortfolio } from "@/lib/portfolio-store";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { reportSystemAlert } from "@/lib/system-alerts";
 
 const historySchema = z
   .array(
@@ -43,12 +44,18 @@ export async function POST(request: Request) {
     );
   }
 
+  let body: unknown;
   try {
-    const body = await request.json();
-    const parsed = requestSchema.safeParse(body);
-    if (!parsed.success) {
-      return NextResponse.json({ error: "Please enter a question, JD, or short voice clip." }, { status: 400 });
-    }
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Assistant unavailable" }, { status: 400 });
+  }
+  const parsed = requestSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Please enter a question, JD, or short voice clip." }, { status: 400 });
+  }
+
+  try {
     const portfolio = await readPortfolio();
     const payload = parsed.data;
     const history = payload.history ?? [];
@@ -76,13 +83,14 @@ export async function POST(request: Request) {
           inputMode,
           engine: result.engine,
         });
-      } catch {
-        // Never fail chat responses if logging fails
+      } catch (err) {
+        await reportSystemAlert("AI Logs DB Failure", err, "POST /api/assistant");
       }
     });
 
     return NextResponse.json(result);
-  } catch {
-    return NextResponse.json({ error: "Assistant unavailable" }, { status: 400 });
+  } catch (err) {
+    await reportSystemAlert("Assistant API Error", err, "POST /api/assistant");
+    return NextResponse.json({ error: "Assistant unavailable" }, { status: 500 });
   }
 }

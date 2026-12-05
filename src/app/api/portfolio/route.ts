@@ -3,13 +3,19 @@ import { connection, NextResponse } from "next/server";
 import { requireCmsAuth } from "@/lib/auth";
 import { portfolioSchema } from "@/lib/portfolio-schema";
 import { readPortfolio, resetPortfolio, savePortfolio } from "@/lib/portfolio-store";
+import { reportSystemAlert } from "@/lib/system-alerts";
 
 export async function GET() {
   await connection();
-  const data = await readPortfolio();
-  return NextResponse.json(data, {
-    headers: { "Cache-Control": "no-store" },
-  });
+  try {
+    const data = await readPortfolio();
+    return NextResponse.json(data, {
+      headers: { "Cache-Control": "no-store" },
+    });
+  } catch (err) {
+    await reportSystemAlert("Portfolio DB Read Failure", err, "GET /api/portfolio");
+    return NextResponse.json({ error: "Portfolio service unavailable" }, { status: 503 });
+  }
 }
 
 export async function PUT(request: Request) {
@@ -17,22 +23,28 @@ export async function PUT(request: Request) {
   if (!auth.ok) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
+  let payload: unknown;
   try {
-    const payload = await request.json();
-    const parsed = portfolioSchema.safeParse(payload);
-    if (!parsed.success) {
-      return NextResponse.json(
-        { error: "Validation failed", details: parsed.error.flatten() },
-        { status: 400 },
-      );
-    }
+    payload = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
+  }
+  const parsed = portfolioSchema.safeParse(payload);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: "Validation failed", details: parsed.error.flatten() },
+      { status: 400 },
+    );
+  }
+  try {
     const saved = await savePortfolio(parsed.data);
     revalidatePath("/");
     revalidatePath("/resume");
     revalidatePath("/card");
     return NextResponse.json({ ok: true, data: saved });
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
+  } catch (err) {
+    await reportSystemAlert("Portfolio DB Save Failure", err, "PUT /api/portfolio");
+    return NextResponse.json({ error: "Failed to save portfolio data" }, { status: 500 });
   }
 }
 
@@ -51,7 +63,8 @@ export async function POST(request: Request) {
     revalidatePath("/resume");
     revalidatePath("/card");
     return NextResponse.json({ ok: true, data });
-  } catch {
+  } catch (err) {
+    await reportSystemAlert("Portfolio Reset Failure", err, "POST /api/portfolio");
     return NextResponse.json({ error: "Reset failed" }, { status: 500 });
   }
 }

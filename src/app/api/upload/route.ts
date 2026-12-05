@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { requireCmsAuth } from "@/lib/auth";
 import { saveMediaToTurso } from "@/lib/media-store";
 import { readPortfolio, savePortfolio } from "@/lib/portfolio-store";
+import { reportSystemAlert } from "@/lib/system-alerts";
 import { isTursoEnabled } from "@/lib/turso";
 
 const ALLOWED_TYPES: Record<string, string> = {
@@ -87,8 +88,11 @@ export async function POST(request: Request) {
     const current = await readPortfolio();
     await savePortfolio({ ...current, media: [item, ...current.media] });
     revalidatePath("/");
+    revalidatePath("/resume");
+    revalidatePath("/card");
     return NextResponse.json({ ok: true, item });
-  } catch {
+  } catch (err) {
+    await reportSystemAlert("Media Upload Error", err, "POST /api/upload");
     return NextResponse.json({ error: "Upload failed" }, { status: 500 });
   }
 }

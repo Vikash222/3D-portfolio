@@ -23,7 +23,7 @@ self.addEventListener("push", (event) => {
       body: payload.body,
       icon: "/admin/icon/192",
       badge: "/admin/icon/192",
-      tag: "vk-cms-inbox",
+      tag: payload.tag || `vk-inbox-${Date.now()}`,
       renotify: true,
       data: { url: payload.url || "/admin?tab=inbox" },
     }),

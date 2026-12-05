@@ -31,8 +31,9 @@ export async function POST(request: Request) {
     const body = (await request.json()) as { action?: string; subscription?: unknown };
     if (body.action === "ping") {
       const result = await sendInboxPushNotifications({
-        title: "Portfolio CMS Push Active",
-        body: "Inbox alerts will pop up here whenever a visitor contacts you.",
+        title: "Vikash Kumar · Sample Inbox Alert",
+        body: "From: Demo Visitor\nSubject: Push Alerts Active\nTap to open your Inbox.",
+        tag: `vk-sample-${Date.now()}`,
         url: "/admin?tab=inbox",
       });
       return NextResponse.json({ ok: result.sent > 0, ...result });

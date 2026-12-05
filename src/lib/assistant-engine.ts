@@ -1,4 +1,5 @@
 import type { PortfolioData } from "./portfolio-schema";
+import { reportSystemAlert } from "./system-alerts";
 import type { ThemePresetId } from "./themes";
 import { normalizeExternalUrl } from "./url";
 
@@ -432,11 +433,13 @@ async function callGemini(
   systemPrompt: string,
   contents: Array<{ role: string; parts: Array<Record<string, unknown>> }>,
   jsonMode = false,
+  contextLabel = "Assistant",
 ): Promise<string | null> {
   const models = [
     process.env.GEMINI_MODEL?.trim() || "gemini-flash-lite-latest",
     "gemini-3.5-flash-lite",
   ];
+  let lastError = "Gemini API unreachable";
   for (const model of Array.from(new Set(models))) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 7000);
@@ -464,11 +467,17 @@ async function callGemini(
         };
         const raw = json.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
         if (raw) return raw;
+        lastError = `${model} returned empty candidate`;
+      } else {
+        lastError = `${model} HTTP ${res.status}`;
       }
+    } catch (err) {
+      lastError = err instanceof Error ? `${model}: ${err.message}` : `${model}: ${String(err)}`;
     } finally {
       clearTimeout(timeout);
     }
   }
+  await reportSystemAlert("Gemini API Error", lastError, contextLabel);
   return null;
 }
 
@@ -500,6 +509,7 @@ export async function answerAsVikash(
         },
       ],
       true,
+      "Assistant Text",
     );
 
     if (raw) {
@@ -557,6 +567,7 @@ export async function answerAudioAsVikash(
         },
       ],
       true,
+      "Assistant Voice",
     );
 
     if (raw) {
@@ -610,6 +621,7 @@ export async function evaluateJdMatch(jdText: string, data: PortfolioData): Prom
           },
         ],
         true,
+        "JD Matcher",
       );
       if (raw) {
         const parsed = JSON.parse(raw) as {

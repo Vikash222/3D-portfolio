@@ -30,6 +30,9 @@ const VAPID_KV_KEY = "web_push_vapid";
 const DEFAULT_VAPID_PATH = path.join(process.cwd(), "data", "push-config.json");
 const DEFAULT_SUBS_PATH = path.join(process.cwd(), "data", "push-subs.json");
 
+let warmVapidCache: VapidKeys | null = null;
+let warmSubsCache: StoredPushSub[] = [];
+
 async function readJsonFile<T>(target: string, fallback: T): Promise<T> {
   try {
     const raw = await fs.readFile(/*turbopackIgnore: true*/ target, "utf8");
@@ -54,16 +57,24 @@ export async function getOrCreateVapidKeys(db?: Client): Promise<VapidKeys> {
   if (db || isTursoEnabled()) {
     const client = db ?? getTursoClient();
     const existing = await getKvJson<VapidKeys>(VAPID_KV_KEY, client);
-    if (existing?.publicKey && existing?.privateKey) return existing;
+    if (existing?.publicKey && existing?.privateKey) {
+      warmVapidCache = existing;
+      return existing;
+    }
     const generated = generateVAPIDKeys();
     await setKvJson(VAPID_KV_KEY, generated, client);
+    warmVapidCache = generated;
     return generated;
   }
 
   const existingLocal = await readJsonFile<VapidKeys | null>(DEFAULT_VAPID_PATH, null);
-  if (existingLocal?.publicKey && existingLocal?.privateKey) return existingLocal;
+  if (existingLocal?.publicKey && existingLocal?.privateKey) {
+    warmVapidCache = existingLocal;
+    return existingLocal;
+  }
   const generated = generateVAPIDKeys();
   await writeJsonFile(DEFAULT_VAPID_PATH, generated);
+  warmVapidCache = generated;
   return generated;
 }
 
@@ -84,9 +95,13 @@ export async function readPushSubscriptions(db?: Client): Promise<StoredPushSub[
     const res = await client.execute(
       "SELECT endpoint, p256dh, auth, user_agent, created_at FROM push_subscriptions ORDER BY created_at DESC",
     );
-    return res.rows.map(mapSubRow);
+    const rows = res.rows.map(mapSubRow);
+    warmSubsCache = rows;
+    return rows;
   }
-  return readJsonFile<StoredPushSub[]>(DEFAULT_SUBS_PATH, []);
+  const rows = await readJsonFile<StoredPushSub[]>(DEFAULT_SUBS_PATH, []);
+  warmSubsCache = rows;
+  return rows;
 }
 
 export async function savePushSubscription(
@@ -145,19 +160,32 @@ export async function removePushSubscription(endpoint?: string, db?: Client): Pr
 }
 
 export async function sendInboxPushNotifications(
-  payload: { title: string; body: string; url?: string },
+  payload: { title: string; body: string; url?: string; tag?: string },
   db?: Client,
-): Promise<{ sent: number; total: number }> {
-  const subs = await readPushSubscriptions(db);
-  if (subs.length === 0) return { sent: 0, total: 0 };
+): Promise<{ sent: number; total: number; error?: string }> {
+  let subs: StoredPushSub[] = [];
+  let vapid: VapidKeys | null = null;
+  let dbReachable = true;
 
-  const vapid = await getOrCreateVapidKeys(db);
+  try {
+    [subs, vapid] = await Promise.all([readPushSubscriptions(db), getOrCreateVapidKeys(db)]);
+  } catch {
+    dbReachable = false;
+    subs = warmSubsCache;
+    const envPub = process.env.VAPID_PUBLIC_KEY?.trim();
+    const envPriv = process.env.VAPID_PRIVATE_KEY?.trim();
+    vapid = envPub && envPriv ? { publicKey: envPub, privateKey: envPriv } : warmVapidCache;
+  }
+
+  if (subs.length === 0 || !vapid) return { sent: 0, total: subs.length };
+
   const subjectEmail = process.env.CMS_RECOVERY_EMAIL?.trim() || "emails.vikash@gmail.com";
   setVapidDetails(`mailto:${subjectEmail}`, vapid.publicKey, vapid.privateKey);
 
   const jsonPayload = JSON.stringify({
     title: payload.title,
     body: payload.body,
+    tag: payload.tag || `vk-inbox-${Date.now()}`,
     url: payload.url || "/admin?tab=inbox",
   });
 
@@ -171,20 +199,25 @@ export async function sendInboxPushNotifications(
   );
 
   let sent = 0;
+  let lastError = "";
   const expired: string[] = [];
   results.forEach((res, idx) => {
     if (res.status === "fulfilled") {
       sent += 1;
     } else {
-      const statusCode = (res.reason as { statusCode?: number } | undefined)?.statusCode;
-      if (statusCode === 404 || statusCode === 410) {
+      const reason = res.reason as { statusCode?: number; message?: string } | undefined;
+      const statusCode = reason?.statusCode;
+      lastError = reason?.message || (statusCode ? `Push rejected (${statusCode})` : "Push failed");
+      if (statusCode === 404 || statusCode === 410 || statusCode === 401 || statusCode === 403) {
         expired.push(subs[idx].endpoint);
       }
     }
   });
 
-  for (const endpoint of expired) {
-    await removePushSubscription(endpoint, db);
+  if (dbReachable) {
+    for (const endpoint of expired) {
+      await removePushSubscription(endpoint, db);
+    }
   }
-  return { sent, total: subs.length };
+  return { sent, total: subs.length, ...(sent === 0 && lastError ? { error: lastError } : {}) };
 }

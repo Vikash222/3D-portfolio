@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bell, BellOff, BellRing, Download, Send, Smartphone } from "lucide-react";
+import { Activity, AlertTriangle, Bell, BellOff, BellRing, Check, Copy, Download, Send, Smartphone } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -102,6 +102,26 @@ export function AdminPushNotificationsCard() {
   const [busy, setBusy] = useState(false);
   const [pinging, setPinging] = useState(false);
   const [status, setStatus] = useState("");
+  const [health, setHealth] = useState<{ ok: boolean; db: string; latencyMs: number } | null>(null);
+  const [copiedHealth, setCopiedHealth] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/health", { cache: "no-store" })
+      .then((r) => r.json().catch(() => null))
+      .then((data: { ok?: boolean; db?: string; latencyMs?: number } | null) => {
+        if (!active || !data || typeof data.ok !== "boolean") return;
+        setHealth({
+          ok: data.ok,
+          db: data.db ?? "unknown",
+          latencyMs: typeof data.latencyMs === "number" ? data.latencyMs : 0,
+        });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const canPush =
@@ -163,13 +183,24 @@ export function AdminPushNotificationsCard() {
         return;
       }
 
-      const existing = await reg.pushManager.getSubscription();
-      const subscription =
-        existing ??
-        (await reg.pushManager.subscribe({
+      const expectedKey = urlBase64ToUint8Array(publicKey);
+      let subscription = await reg.pushManager.getSubscription();
+      if (subscription?.options?.applicationServerKey) {
+        const currentBytes = new Uint8Array(subscription.options.applicationServerKey);
+        const matchesKey =
+          currentBytes.length === expectedKey.length &&
+          currentBytes.every((b, idx) => b === expectedKey[idx]);
+        if (!matchesKey) {
+          await subscription.unsubscribe();
+          subscription = null;
+        }
+      }
+      if (!subscription) {
+        subscription = await reg.pushManager.subscribe({
           userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(publicKey),
-        }));
+          applicationServerKey: expectedKey,
+        });
+      }
 
       const saveRes = await fetch("/api/push", {
         method: "POST",
@@ -219,14 +250,26 @@ export function AdminPushNotificationsCard() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "ping" }),
       });
-      const body = (await res.json()) as { sent?: number; total?: number };
+      const body = (await res.json()) as { sent?: number; total?: number; error?: string };
       setStatus(
         body.sent && body.sent > 0
           ? `Sent push notification to ${body.sent} device(s)!`
-          : "No active push subscriptions reached — turn ON notifications first.",
+          : body.error
+            ? `Push failed: ${body.error}. Turn OFF and ON alerts again on this device.`
+            : "No active push subscriptions reached — turn ON notifications first.",
       );
     } finally {
       setPinging(false);
+    }
+  };
+
+  const copyHealthUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/api/health`);
+      setCopiedHealth(true);
+      setTimeout(() => setCopiedHealth(false), 1800);
+    } catch {
+      setStatus("Monitor path: /api/health");
     }
   };
 
@@ -239,7 +282,7 @@ export function AdminPushNotificationsCard() {
             <span>Admin App &amp; Phone/Laptop Push Alerts</span>
           </CardTitle>
           <CardDescription>
-            Install `/admin` on your phone or laptop and receive instant pop-up notifications for new Inbox messages.
+            Install `/admin` on your phone or laptop for instant pop-up notifications on Inbox messages, DB failures, and site crashes.
           </CardDescription>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -276,6 +319,29 @@ export function AdminPushNotificationsCard() {
           </div>
         )}
         {status && <p className="text-xs text-primary">{status}</p>}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2.5 text-xs text-muted-foreground">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            {health && (
+              <Badge variant={health.ok ? "outline" : "destructive"} className="gap-1">
+                {health.ok ? (
+                  <Activity className="h-3 w-3 text-emerald-500" />
+                ) : (
+                  <AlertTriangle className="h-3 w-3" />
+                )}
+                <span>
+                  {health.ok
+                    ? `Site & DB Healthy · ${health.latencyMs}ms`
+                    : "DB Connection Issue"}
+                </span>
+              </Badge>
+            )}
+            <span>Crash, DB &amp; AI failure alerts active.</span>
+          </div>
+          <Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => void copyHealthUrl()}>
+            {copiedHealth ? <Check className="mr-1 h-3 w-3 text-emerald-500" /> : <Copy className="mr-1 h-3 w-3" />}
+            {copiedHealth ? "Copied Health URL" : "Copy /api/health URL"}
+          </Button>
+        </div>
       </CardContent>
     </Card>
   );

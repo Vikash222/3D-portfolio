@@ -19,7 +19,11 @@ export function QuickCallbackCard({
 }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [note, setNote] = useState(initialNote);
+  const [subject, setSubject] = useState(
+    initialNote ? "Job Role Match Inquiry" : "Callback Request",
+  );
+  const [contactSlot, setContactSlot] = useState("");
+  const [details, setDetails] = useState(initialNote);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [err, setErr] = useState("");
@@ -28,20 +32,26 @@ export function QuickCallbackCard({
     e.preventDefault();
     setSending(true);
     setErr("");
+    const formattedMessage = [
+      details.trim() || "Hi, I would like to connect regarding an opportunity.",
+      ...(contactSlot.trim() ? [`Phone / Preferred Time: ${contactSlot.trim()}`] : []),
+      "Sent via Portfolio AI Agent",
+    ].join("\n\n");
+
     try {
       const res = await fetch("/api/messages", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          senderName: name,
-          senderEmail: email,
-          subject: "AI Agent Quick Callback Request",
-          message: note || "Requested a quick callback via Portfolio AI Agent.",
+          senderName: name.trim(),
+          senderEmail: email.trim(),
+          subject: subject.trim() || "Callback Request",
+          message: formattedMessage,
         }),
       });
       const body = (await res.json()) as { error?: string };
       if (!res.ok) {
-        setErr(body.error ?? "Please enter valid name & email.");
+        setErr(body.error ?? "Please enter valid name, email, and subject.");
         return;
       }
       setSent(true);
@@ -66,7 +76,7 @@ export function QuickCallbackCard({
       {sent ? (
         <p className="flex items-center gap-1.5 text-emerald-400">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
-          Request sent! Delivered directly to {recipientName}&apos;s Inbox &amp; Email.
+          Message sent cleanly to {recipientName}&apos;s Inbox!
         </p>
       ) : (
         <form onSubmit={submit} className="space-y-2">
@@ -81,19 +91,34 @@ export function QuickCallbackCard({
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="Work Email"
+            placeholder="Your Email Address"
             className="h-8 text-xs"
             required
           />
           <Input
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="Role or best time to talk (e.g. Tomorrow 4 PM)"
+            value={subject}
+            onChange={(e) => setSubject(e.target.value)}
+            placeholder="Subject / Role"
             className="h-8 text-xs"
+            required
+          />
+          <Input
+            value={contactSlot}
+            onChange={(e) => setContactSlot(e.target.value)}
+            placeholder="Phone or Best Time (optional)"
+            className="h-8 text-xs"
+          />
+          <Textarea
+            rows={2}
+            value={details}
+            onChange={(e) => setDetails(e.target.value)}
+            placeholder="Write your message or role details..."
+            className="text-xs"
+            required
           />
           {err && <p className="text-[11px] text-destructive">{err}</p>}
           <Button type="submit" size="xs" disabled={sending} className="w-full">
-            {sending ? "Sending..." : "Send Callback Request"}
+            {sending ? "Sending..." : "Send Message"}
           </Button>
         </form>
       )}

@@ -12,6 +12,7 @@ import {
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { sendInboxPushNotifications } from "@/lib/push-store";
 import { dispatchInboxAlert } from "@/lib/send-alert";
+import { reportSystemAlert } from "@/lib/system-alerts";
 
 export async function GET() {
   await connection();
@@ -33,30 +34,37 @@ export async function POST(request: Request) {
       { status: 429, headers: { "Retry-After": String(rate.retryAfterSec) } },
     );
   }
+  let payload: unknown;
   try {
-    const payload = await request.json();
-    const parsed = contactInputSchema.safeParse(payload);
-    if (!parsed.success) {
-      return NextResponse.json(
-        { error: "Please fill out name, valid email, subject, and message." },
-        { status: 400 },
-      );
-    }
+    payload = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid message payload" }, { status: 400 });
+  }
+  const parsed = contactInputSchema.safeParse(payload);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: "Please fill out name, valid email, subject, and message." },
+      { status: 400 },
+    );
+  }
+  try {
     const created = await addMessage(parsed.data);
     after(async () => {
       await Promise.all([
         trackAnalyticsEvent("contact_submit"),
         dispatchInboxAlert(created),
         sendInboxPushNotifications({
-          title: `New Inbox Message · ${created.senderName}`,
-          body: `${created.subject} — ${created.message.slice(0, 90)}`,
+          title: `${created.senderName} · New Message`,
+          body: `${created.subject}\n${created.message.replace(/\s+/g, " ").slice(0, 120)}`,
+          tag: `vk-msg-${created.id}`,
           url: "/admin?tab=inbox",
         }),
       ]);
     });
     return NextResponse.json({ ok: true, id: created.id }, { status: 201 });
-  } catch {
-    return NextResponse.json({ error: "Invalid message payload" }, { status: 400 });
+  } catch (err) {
+    await reportSystemAlert("Inbox DB Failure", err, "POST /api/messages");
+    return NextResponse.json({ error: "Unable to save message right now" }, { status: 500 });
   }
 }
 
