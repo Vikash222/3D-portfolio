@@ -29,6 +29,7 @@ export async function PUT(request: Request) {
     const saved = await savePortfolio(parsed.data);
     revalidatePath("/");
     revalidatePath("/resume");
+    revalidatePath("/card");
     return NextResponse.json({ ok: true, data: saved });
   } catch {
     return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
@@ -48,6 +49,7 @@ export async function POST(request: Request) {
     const data = await resetPortfolio();
     revalidatePath("/");
     revalidatePath("/resume");
+    revalidatePath("/card");
     return NextResponse.json({ ok: true, data });
   } catch {
     return NextResponse.json({ error: "Reset failed" }, { status: 500 });

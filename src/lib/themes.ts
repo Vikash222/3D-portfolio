@@ -88,5 +88,14 @@ export function resolveThemeTokens(
       ? customAccent.trim()
       : null;
   if (!validHex) return base;
-  return { ...base, accent: validHex };
+  const r = parseInt(validHex.slice(1, 3), 16);
+  const g = parseInt(validHex.slice(3, 5), 16);
+  const b = parseInt(validHex.slice(5, 7), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return {
+    ...base,
+    accent: validHex,
+    accentForeground: luminance > 0.62 ? "#08090D" : "#FFFFFF",
+    border: `rgba(${r}, ${g}, ${b}, 0.24)`,
+  };
 }

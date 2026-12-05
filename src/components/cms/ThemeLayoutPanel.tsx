@@ -89,8 +89,15 @@ export function ThemeLayoutPanel({ data, onChange }: Props) {
               })}
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="custom-accent">Custom Accent Hex Override (optional)</Label>
-              <div className="flex gap-2">
+              <Label htmlFor="custom-accent">Custom Accent Color (optional)</Label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="color"
+                  aria-label="Pick custom accent color"
+                  value={/^#[0-9A-Fa-f]{6}$/.test(theme.customAccent) ? theme.customAccent : THEME_PRESETS[theme.presetId].accent}
+                  onChange={(e) => setTheme("customAccent", e.target.value.toUpperCase())}
+                  className="h-9 w-11 cursor-pointer rounded-md border border-border bg-transparent p-0.5"
+                />
                 <Input
                   id="custom-accent"
                   value={theme.customAccent}
@@ -103,6 +110,9 @@ export function ThemeLayoutPanel({ data, onChange }: Props) {
                   </Button>
                 )}
               </div>
+              <p className="text-[11px] text-muted-foreground">
+                Click a preset or pick any color, then click Save &amp; Publish above to apply live.
+              </p>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="hero-badge">Hero Portrait Floating Badge</Label>
