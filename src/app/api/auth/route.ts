@@ -42,7 +42,7 @@ export async function POST(request: Request) {
     const body = (await request.json()) as { password?: unknown };
     const password = typeof body.password === "string" ? body.password : "";
     if (!password || !(await verifyCmsPassword(password))) {
-      return NextResponse.json({ error: "Invalid CMS password." }, { status: 401 });
+      return NextResponse.json({ error: "Invalid password." }, { status: 401 });
     }
     await clearRateLimit(limitKey);
     const override = await readPasswordOverride();

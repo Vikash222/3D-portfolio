@@ -104,9 +104,9 @@ export function CmsLogin({ onSuccess }: { onSuccess: () => void }) {
           </CardTitle>
           <CardDescription>
             {mode === "login" &&
-              "Sign in with your CMS password to edit content, portraits, projects, and color themes."}
+              "THIS IS NOT FOR YOU"}
             {mode === "requestOtp" &&
-              "Send a one-time 6-digit verification code via Gmail SMTP to reset your CMS password."}
+              "Send a one-time 6-digit verification code via Gmail SMTP to reset your password."}
             {mode === "reset" &&
               `Enter the 6-digit OTP sent to ${maskedEmail} and choose a new password.`}
           </CardDescription>
@@ -115,19 +115,19 @@ export function CmsLogin({ onSuccess }: { onSuccess: () => void }) {
           {mode === "login" && (
             <form onSubmit={handleLogin} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="cms-password">CMS Admin Password</Label>
+                <Label htmlFor="cms-password">Password</Label>
                 <Input
                   id="cms-password"
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter CMS password"
+                  placeholder="Enter password"
                   required
                 />
               </div>
               {error && <p className="text-sm text-destructive">{error}</p>}
               <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? "Verifying..." : "Unlock CMS Studio"}
+                {loading ? "Verifying..." : "Unlock"}
               </Button>
               <Button
                 type="button"
