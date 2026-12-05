@@ -40,6 +40,8 @@ yarn-error.log*
 /data/analytics.json
 /data/cms-auth.json
 /data/ai-logs.json
+/data/push-config.json
+/data/push-subs.json
 
 # vercel
 .vercel

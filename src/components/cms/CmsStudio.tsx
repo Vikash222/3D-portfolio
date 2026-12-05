@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ChangeEvent } from "react";
+import { useEffect, useState, type ChangeEvent } from "react";
 import Link from "next/link";
 import { Download, ExternalLink, FileText, LogOut, RotateCcw, Save, Upload } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -19,6 +19,7 @@ import type { MaskedAlertsConfig } from "@/lib/alerts-store";
 import type { AnalyticsData } from "@/lib/analytics-store";
 import type { InboxMessage } from "@/lib/messages-store";
 import { portfolioSchema, type PortfolioData } from "@/lib/portfolio-schema";
+import { AdminInstallButton } from "./AdminPwaControls";
 import { AiLogsPanel } from "./AiLogsPanel";
 import { AnalyticsSummaryCard } from "./AnalyticsSummaryCard";
 import { CmsLogin } from "./CmsLogin";
@@ -58,6 +59,18 @@ export function CmsStudio({
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState("");
   const [resetOpen, setResetOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState("profile");
+
+  useEffect(() => {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js", { scope: "/admin" }).catch(() => {});
+    }
+    const tabParam = new URLSearchParams(window.location.search).get("tab");
+    if (tabParam) {
+      const t = setTimeout(() => setActiveTab(tabParam), 0);
+      return () => clearTimeout(t);
+    }
+  }, []);
 
   const loadPortfolio = async () => {
     const [dataRes, msgRes, logRes, anRes, alRes] = await Promise.all([
@@ -196,6 +209,7 @@ export function CmsStudio({
             {dirty && <Badge variant="secondary">Draft Modified</Badge>}
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <AdminInstallButton />
             <Button type="button" variant="outline" size="sm" onClick={handleExport}>
               <Download className="mr-1.5 h-3.5 w-3.5" />
               Export
@@ -236,7 +250,7 @@ export function CmsStudio({
 
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
         <AnalyticsSummaryCard analytics={analytics} onChange={setAnalytics} />
-        <Tabs defaultValue="profile" className="space-y-6">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
           <TabsList className="flex h-auto flex-wrap justify-start gap-1 bg-card p-1">
             <TabsTrigger value="profile">Profile & Portraits</TabsTrigger>
             <TabsTrigger value="theme">Theme & Sections</TabsTrigger>

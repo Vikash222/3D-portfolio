@@ -62,21 +62,23 @@ export const referralSchema = z.object({
 });
 
 export const idCardSchema = z.object({
-  enabled: z.boolean().default(true),
-  orgName: z.string().default("MRVIKASH ENGINEERING"),
-  orgSubtitle: z.string().default("VERIFIED SOFTWARE & AI/ML CREDENTIAL"),
-  designation: z.string().default("Full-Stack & AI/ML Developer"),
-  badgeNumber: z.string().default("VK-2026-DEV"),
-  department: z.string().default("CSE · Cohort 2028"),
-  validThru: z.string().default("DEC 2028"),
-  phone: z.string().default(""),
-  bloodGroup: z.string().default(""),
-  qrMode: z.enum(["portfolio", "card", "resume", "vcard", "custom"]).default("portfolio"),
-  customQrUrl: z.string().default(""),
-  cardStyle: z.enum(["lanyard-obsidian", "executive-slate", "minimal-ivory"]).default("lanyard-obsidian"),
-  showQr: z.boolean().default(true),
-  showPhoto: z.boolean().default(true),
-  showSignature: z.boolean().default(true),
+  enabled: z.boolean().optional().default(true),
+  orgName: z.string().optional().default("I.K. GUJRAL PUNJAB TECHNICAL UNIVERSITY"),
+  orgSubtitle: z.string().optional().default("Jalandhar-Kapurthala Highway, Jalandhar-144603"),
+  badgeLogoText: z.string().optional().default("PTU"),
+  department: z.string().optional().default("CSE"),
+  course: z.string().optional().default("B. Tech"),
+  section: z.string().optional().default("P2 Group"),
+  bloodGroup: z.string().optional().default("B+ve"),
+  phone: z.string().optional().default("+91 7493929836"),
+  qrMode: z.enum(["vcard", "portfolio", "card", "resume", "custom"]).optional().default("vcard"),
+  customQrUrl: z.string().optional().default(""),
+  cardStyle: z
+    .enum(["university-red", "obsidian-gold", "executive-slate"])
+    .optional()
+    .default("university-red"),
+  showQr: z.boolean().optional().default(true),
+  showPhoto: z.boolean().optional().default(true),
 });
 
 export const DEFAULT_ID_CARD: z.infer<typeof idCardSchema> = idCardSchema.parse({});

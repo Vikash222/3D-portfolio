@@ -3,17 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  Check,
-  Copy,
-  Download,
-  FileText,
-  Printer,
-  Share2,
-  ShieldCheck,
-} from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { ArrowLeft, Check, Copy, Download, FileText, Printer, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DEFAULT_ID_CARD, type IdCardConfig, type PortfolioData } from "@/lib/portfolio-schema";
@@ -25,31 +15,46 @@ import { PortfolioThemeWrapper } from "./PortfolioThemeWrapper";
 
 const CARD_THEMES: Record<
   IdCardConfig["cardStyle"],
-  { shell: string; header: string; sub: string; cell: string; badge: string; divider: string }
+  {
+    shell: string;
+    banner: string;
+    logoBox: string;
+    subStrip: string;
+    body: string;
+    photoFrame: string;
+    qrFrame: string;
+    footer: string;
+  }
 > = {
-  "lanyard-obsidian": {
-    shell: "border-[#d4af37]/50 bg-gradient-to-b from-[#131722] via-[#0c0f17] to-[#08090d] text-[#f5f2ea]",
-    header: "border-b border-[#d4af37]/30 bg-gradient-to-r from-[#d4af37]/20 via-[#d4af37]/10 to-transparent",
-    sub: "text-[#9ba3b4]",
-    cell: "border-[#d4af37]/20 bg-white/[0.03]",
-    badge: "border-[#d4af37]/50 bg-[#d4af37]/15 text-[#d4af37]",
-    divider: "border-[#d4af37]/20",
+  "university-red": {
+    shell: "border-[#991b1b]/60 bg-[#f3f4f6] text-[#111827]",
+    banner: "bg-[#b41e22] text-white",
+    logoBox: "bg-white text-[#b41e22]",
+    subStrip: "bg-[#d5d8de] text-[#1f2937] border-y border-neutral-300",
+    body: "bg-[#f3f4f6] text-[#111827]",
+    photoFrame: "border-2 border-neutral-800 bg-white",
+    qrFrame: "border border-neutral-300 bg-white text-neutral-700",
+    footer: "bg-[#b41e22]",
+  },
+  "obsidian-gold": {
+    shell: "border-[#d4af37]/50 bg-[#0d1017] text-[#f5f2ea]",
+    banner: "bg-gradient-to-r from-[#1a1508] via-[#27200d] to-[#1a1508] text-[#f5f2ea] border-b border-[#d4af37]/40",
+    logoBox: "bg-[#d4af37] text-[#08090d]",
+    subStrip: "bg-[#161b26] text-[#d4af37] border-b border-[#d4af37]/25",
+    body: "bg-[#0d1017] text-[#f5f2ea]",
+    photoFrame: "border-2 border-[#d4af37]/70 bg-black",
+    qrFrame: "border border-[#d4af37]/40 bg-white text-neutral-800",
+    footer: "bg-[#d4af37]",
   },
   "executive-slate": {
-    shell: "border-sky-400/40 bg-gradient-to-b from-[#0f172a] via-[#0b1222] to-[#070b14] text-slate-50",
-    header: "border-b border-sky-400/25 bg-gradient-to-r from-sky-500/20 via-indigo-500/10 to-transparent",
-    sub: "text-slate-400",
-    cell: "border-sky-400/20 bg-white/[0.03]",
-    badge: "border-sky-400/50 bg-sky-400/15 text-sky-300",
-    divider: "border-sky-400/20",
-  },
-  "minimal-ivory": {
-    shell: "border-stone-300 bg-gradient-to-b from-[#ffffff] via-[#faf8f4] to-[#f2eee6] text-stone-900",
-    header: "border-b border-stone-300 bg-gradient-to-r from-[#18181b] to-[#27272a] text-stone-50",
-    sub: "text-stone-500",
-    cell: "border-stone-200 bg-white/80",
-    badge: "border-amber-700/35 bg-amber-500/10 text-amber-800",
-    divider: "border-stone-200",
+    shell: "border-sky-500/40 bg-[#0b1222] text-slate-50",
+    banner: "bg-[#1e3a8a] text-white",
+    logoBox: "bg-white text-[#1e3a8a]",
+    subStrip: "bg-[#172554] text-sky-200 border-y border-sky-400/25",
+    body: "bg-[#0f172a] text-slate-100",
+    photoFrame: "border-2 border-sky-400/60 bg-slate-900",
+    qrFrame: "border border-sky-400/30 bg-white text-slate-800",
+    footer: "bg-[#1e3a8a]",
   },
 };
 
@@ -66,7 +71,7 @@ export function DigitalCardView({
 }) {
   const { profile, theme } = data;
   const card = { ...DEFAULT_ID_CARD, ...data.idCard };
-  const palette = CARD_THEMES[card.cardStyle];
+  const palette = CARD_THEMES[card.cardStyle] ?? CARD_THEMES["university-red"];
   const [copied, setCopied] = useState(false);
 
   const downloadVCard = () => {
@@ -91,7 +96,7 @@ export function DigitalCardView({
     const target = typeof window !== "undefined" ? window.location.href : shareUrl;
     if (navigator.share) {
       try {
-        await navigator.share({ title: `${profile.name} — ID Card`, text: card.designation, url: target });
+        await navigator.share({ title: `${profile.name} — Identity Card`, text: card.orgName, url: target });
         return;
       } catch {
         // Fallback to clipboard copy
@@ -105,8 +110,8 @@ export function DigitalCardView({
       <PortfolioThemeWrapper theme={theme}>
         <div className="flex min-h-screen items-center justify-center bg-architectural-grid p-4">
           <Card className="max-w-sm space-y-4 p-6 text-center">
-            <p className="font-heading text-lg font-bold">Digital ID Card Unavailable</p>
-            <p className="text-xs text-muted-foreground">This credential is currently private in CMS settings.</p>
+            <p className="font-heading text-lg font-bold">Identity Card Unavailable</p>
+            <p className="text-xs text-muted-foreground">This card is currently hidden in CMS settings.</p>
             <Button asChild size="sm">
               <Link href="/">Back to Portfolio</Link>
             </Button>
@@ -116,6 +121,14 @@ export function DigitalCardView({
     );
   }
 
+  const rows: Array<[string, string]> = [
+    ["Name", profile.name.toUpperCase()],
+    ["Department", card.department || "—"],
+    ["Course", card.course || "—"],
+    ["Section", card.section || "—"],
+    ["Blood Group", card.bloodGroup || "—"],
+  ];
+
   return (
     <PortfolioThemeWrapper theme={theme}>
       <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-architectural-grid px-4 py-8 print:bg-white print:p-0">
@@ -123,7 +136,7 @@ export function DigitalCardView({
           <ParticleMeshCanvas />
         </div>
 
-        <div className="relative z-10 w-full max-w-[400px] space-y-5">
+        <div className="relative z-10 w-full max-w-[580px] space-y-5">
           <div className="flex items-center justify-between print:hidden">
             <Button asChild variant="ghost" size="sm">
               <Link href="/">
@@ -139,173 +152,92 @@ export function DigitalCardView({
             </Button>
           </div>
 
-          {/* Visual Lanyard Strap & Clasp */}
-          <div className="flex flex-col items-center print:hidden">
-            <div className="h-7 w-5 rounded-t-sm bg-gradient-to-b from-primary/30 to-primary/70 shadow-inner" />
-            <div className="h-3 w-7 rounded-sm border border-white/20 bg-neutral-400 shadow" />
-          </div>
-
-          <HeroTiltCard maxDeg={7} className="-mt-1.5">
-            <div
-              className={`relative overflow-hidden rounded-[26px] border-2 shadow-2xl ${palette.shell}`}
-            >
-              {/* PVC Slot Punch Hole */}
-              <div className="flex justify-center pt-3">
-                <span className="h-3 w-14 rounded-full border border-current/25 bg-black/50 shadow-inner" />
-              </div>
-
-              {/* Authority Header */}
-              <div className={`mt-2.5 flex items-center justify-between px-5 py-3 ${palette.header}`}>
-                <div className="min-w-0">
-                  <p className="flex items-center gap-1.5 font-mono text-[11px] font-bold tracking-[0.16em] uppercase">
-                    <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-amber-400" />
-                    <span className="truncate">{card.orgName}</span>
-                  </p>
-                  <p className="mt-0.5 truncate font-mono text-[9px] tracking-wider opacity-75 uppercase">
-                    {card.orgSubtitle}
-                  </p>
+          <HeroTiltCard maxDeg={6}>
+            <div className={`overflow-hidden rounded-2xl border-2 shadow-2xl ${palette.shell}`}>
+              {/* Top Authority Banner */}
+              <div className={`flex items-center gap-3 px-4 py-3 sm:px-5 ${palette.banner}`}>
+                <div className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-1.5 shadow ${palette.logoBox}`}>
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-current text-[10px] font-black">
+                    {card.badgeLogoText.slice(0, 2).toUpperCase()}
+                  </span>
+                  <span className="font-heading text-lg font-black tracking-tight">{card.badgeLogoText}</span>
                 </div>
-                {/* Smart Metallic EMV Chip */}
-                <div
-                  aria-hidden="true"
-                  className="grid h-7 w-9 shrink-0 grid-cols-3 gap-[1px] rounded-md border border-amber-500/50 bg-gradient-to-br from-amber-200 via-amber-400 to-amber-600 p-1 shadow"
-                >
-                  <span className="border-r border-b border-amber-900/35" />
-                  <span className="border-r border-b border-amber-900/35" />
-                  <span className="border-b border-amber-900/35" />
-                  <span className="border-r border-amber-900/35" />
-                  <span className="border-r border-amber-900/35" />
-                  <span />
+                <div className="min-w-0 flex-1 text-center sm:text-left">
+                  <h1 className="truncate font-heading text-sm font-extrabold tracking-wide uppercase sm:text-base">
+                    {card.orgName}
+                  </h1>
+                  <p className="truncate text-[11px] font-medium opacity-95 sm:text-xs">{card.orgSubtitle}</p>
                 </div>
               </div>
 
-              {/* Main Identity Body */}
-              <div className="space-y-4 p-5">
-                <div className="flex items-center gap-4">
-                  {card.showPhoto && (
-                    <div className="relative h-24 w-20 shrink-0 overflow-hidden rounded-xl border border-current/20 bg-black shadow-md">
-                      <Image
-                        src={profile.logoUrl || profile.heroPortrait}
-                        alt={profile.name}
-                        width={96}
-                        height={116}
-                        className="h-full w-full object-cover object-top"
-                      />
-                      {profile.isAvailable && (
-                        <span
-                          title={profile.availabilityText}
-                          className="absolute bottom-1.5 right-1.5 h-2.5 w-2.5 rounded-full border border-black bg-emerald-400"
-                        />
-                      )}
-                    </div>
-                  )}
-                  <div className="min-w-0 flex-1 space-y-1.5">
-                    <Badge variant="outline" className={`font-mono text-[10px] tracking-wider ${palette.badge}`}>
-                      ID · {card.badgeNumber}
-                    </Badge>
-                    <h1 className="truncate font-heading text-2xl font-extrabold tracking-tight">
-                      {profile.name}
-                    </h1>
-                    <p className="text-xs font-medium leading-snug opacity-90">{card.designation}</p>
+              {/* Centered Identity Card Strip */}
+              <div className={`py-1 text-center font-heading text-xs font-extrabold tracking-[0.22em] uppercase sm:text-sm ${palette.subStrip}`}>
+                IDENTITY CARD
+              </div>
+
+              {/* Horizontal PVC Card Body: Photo | 5 Fields | Contact QR */}
+              <div className={`flex flex-col items-center gap-4 p-4 sm:flex-row sm:items-center sm:gap-5 sm:px-6 sm:py-5 ${palette.body}`}>
+                {card.showPhoto && (
+                  <div className={`h-32 w-24 shrink-0 overflow-hidden rounded-sm shadow ${palette.photoFrame}`}>
+                    <Image
+                      src={profile.logoUrl || profile.heroPortrait}
+                      alt={profile.name}
+                      width={120}
+                      height={160}
+                      className="h-full w-full object-cover object-top"
+                    />
                   </div>
+                )}
+
+                <div className="w-full min-w-0 flex-1 space-y-1.5 text-[13px] sm:text-sm">
+                  {rows.map(([label, value]) => (
+                    <div key={label} className="grid grid-cols-[96px_12px_1fr] items-baseline leading-snug">
+                      <span className="font-semibold opacity-90">{label}</span>
+                      <span className="font-bold">:</span>
+                      <span className="truncate font-bold tracking-tight">{value}</span>
+                    </div>
+                  ))}
                 </div>
 
-                {/* Metadata Grid */}
-                <div className="grid grid-cols-2 gap-2 text-[11px]">
-                  <div className={`rounded-lg border px-2.5 py-2 ${palette.cell}`}>
-                    <p className={`font-mono text-[9px] uppercase ${palette.sub}`}>Department</p>
-                    <p className="mt-0.5 truncate font-semibold">{card.department}</p>
-                  </div>
-                  <div className={`rounded-lg border px-2.5 py-2 ${palette.cell}`}>
-                    <p className={`font-mono text-[9px] uppercase ${palette.sub}`}>Valid Thru</p>
-                    <p className="mt-0.5 truncate font-mono font-semibold">{card.validThru}</p>
-                  </div>
-                  <div className={`rounded-lg border px-2.5 py-2 ${palette.cell}`}>
-                    <p className={`font-mono text-[9px] uppercase ${palette.sub}`}>Base Location</p>
-                    <p className="mt-0.5 truncate font-semibold">{profile.location}</p>
-                  </div>
-                  <div className={`rounded-lg border px-2.5 py-2 ${palette.cell}`}>
-                    <p className={`font-mono text-[9px] uppercase ${palette.sub}`}>Email</p>
-                    <p className="mt-0.5 truncate font-mono text-[10px] font-medium">{profile.email}</p>
-                  </div>
-                  {card.phone && (
-                    <div className={`rounded-lg border px-2.5 py-2 ${palette.cell}`}>
-                      <p className={`font-mono text-[9px] uppercase ${palette.sub}`}>Phone</p>
-                      <p className="mt-0.5 truncate font-mono font-semibold">{card.phone}</p>
-                    </div>
-                  )}
-                  {card.bloodGroup && (
-                    <div className={`rounded-lg border px-2.5 py-2 ${palette.cell}`}>
-                      <p className={`font-mono text-[9px] uppercase ${palette.sub}`}>Blood Group</p>
-                      <p className="mt-0.5 truncate font-mono font-bold text-rose-400">{card.bloodGroup}</p>
-                    </div>
-                  )}
-                </div>
-
-                {/* QR & Signature Footer */}
-                {(card.showQr || card.showSignature) && (
-                  <div className={`flex items-center justify-between gap-4 border-t pt-4 ${palette.divider}`}>
-                    {card.showQr && (
-                      <div className="flex items-center gap-3">
-                        <div className="shrink-0 rounded-xl bg-white p-1.5 shadow">
-                          <Image
-                            src={qrDataUrl}
-                            alt={`QR code for ${profile.name}`}
-                            width={112}
-                            height={112}
-                            unoptimized
-                            className="h-24 w-24"
-                          />
-                        </div>
-                        <p className={`max-w-[120px] font-mono text-[10px] leading-relaxed ${palette.sub}`}>
-                          {qrCaption}
-                        </p>
-                      </div>
-                    )}
-                    {card.showSignature && (
-                      <div className="ml-auto flex flex-col items-end justify-end text-right">
-                        <p className="font-heading text-lg italic tracking-tight opacity-85">{profile.name}</p>
-                        <div className="mt-1 flex h-4 items-end gap-[2px] opacity-40" aria-hidden="true">
-                          {[3, 1, 2, 1, 3, 2, 1, 2, 3, 1, 2, 3].map((w, i) => (
-                            <span key={i} className="h-full bg-current" style={{ width: `${w}px` }} />
-                          ))}
-                        </div>
-                        <p className={`mt-1 font-mono text-[8px] tracking-widest uppercase ${palette.sub}`}>
-                          Authorized Signatory
-                        </p>
-                      </div>
-                    )}
+                {card.showQr && (
+                  <div className={`flex shrink-0 flex-col items-center rounded-lg p-1.5 shadow-sm ${palette.qrFrame}`}>
+                    <Image
+                      src={qrDataUrl}
+                      alt={`Contact QR for ${profile.name}`}
+                      width={104}
+                      height={104}
+                      unoptimized
+                      className="h-24 w-24"
+                    />
+                    <span className="mt-1 font-mono text-[8px] font-bold tracking-wider uppercase">
+                      {qrCaption}
+                    </span>
                   </div>
                 )}
               </div>
 
-              <div className={`border-t px-5 py-2 text-center font-mono text-[9px] tracking-[0.2em] uppercase ${palette.divider} ${palette.sub}`}>
-                VERIFIED CREDENTIAL · {card.badgeNumber}
-              </div>
+              {/* Bottom Accent Bar */}
+              <div className={`h-3 w-full ${palette.footer}`} />
             </div>
           </HeroTiltCard>
 
-          <div className="space-y-2 print:hidden">
-            <div className="grid grid-cols-2 gap-2">
-              <Button type="button" size="sm" onClick={downloadVCard}>
-                <Download className="mr-1.5 h-3.5 w-3.5" />
-                Save Contact (.vcf)
-              </Button>
-              <Button type="button" size="sm" variant="outline" onClick={() => window.print()}>
-                <Printer className="mr-1.5 h-3.5 w-3.5" />
-                Print ID Card
-              </Button>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <Button type="button" size="sm" variant="ghost" onClick={() => void copyCardLink()}>
-                {copied ? <Check className="mr-1.5 h-3.5 w-3.5 text-emerald-400" /> : <Copy className="mr-1.5 h-3.5 w-3.5" />}
-                {copied ? "Copied!" : "Copy Card Link"}
-              </Button>
-              <Button type="button" size="sm" variant="ghost" onClick={() => void handleShare()}>
-                <Share2 className="mr-1.5 h-3.5 w-3.5" />
-                Share Badge
-              </Button>
-            </div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 print:hidden">
+            <Button type="button" size="sm" onClick={downloadVCard}>
+              <Download className="mr-1.5 h-3.5 w-3.5" />
+              Save Contact
+            </Button>
+            <Button type="button" size="sm" variant="outline" onClick={() => window.print()}>
+              <Printer className="mr-1.5 h-3.5 w-3.5" />
+              Print Card
+            </Button>
+            <Button type="button" size="sm" variant="outline" onClick={() => void copyCardLink()}>
+              {copied ? <Check className="mr-1.5 h-3.5 w-3.5 text-emerald-400" /> : <Copy className="mr-1.5 h-3.5 w-3.5" />}
+              {copied ? "Copied!" : "Copy Link"}
+            </Button>
+            <Button type="button" size="sm" variant="outline" onClick={() => void handleShare()}>
+              <Share2 className="mr-1.5 h-3.5 w-3.5" />
+              Share
+            </Button>
           </div>
         </div>
       </div>

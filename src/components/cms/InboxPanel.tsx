@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { MaskedAlertsConfig } from "@/lib/alerts-store";
 import type { InboxMessage } from "@/lib/messages-store";
+import { AdminPushNotificationsCard } from "./AdminPwaControls";
 import { AlertsSettingsCard } from "./AlertsSettingsCard";
 
 interface Props {
@@ -80,6 +81,7 @@ export function InboxPanel({ messages, alertsConfig, onChange }: Props) {
 
   return (
     <div className="space-y-6">
+      <AdminPushNotificationsCard />
       <AlertsSettingsCard initialConfig={alertsConfig} />
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <Tabs value={filter} onValueChange={(v) => setFilter(v as "all" | "unread" | "starred")}>

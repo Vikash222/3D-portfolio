@@ -10,6 +10,7 @@ import {
   updateMessage,
 } from "@/lib/messages-store";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { sendInboxPushNotifications } from "@/lib/push-store";
 import { dispatchInboxAlert } from "@/lib/send-alert";
 
 export async function GET() {
@@ -46,6 +47,11 @@ export async function POST(request: Request) {
       await Promise.all([
         trackAnalyticsEvent("contact_submit"),
         dispatchInboxAlert(created),
+        sendInboxPushNotifications({
+          title: `New Inbox Message · ${created.senderName}`,
+          body: `${created.subject} — ${created.message.slice(0, 90)}`,
+          url: "/admin?tab=inbox",
+        }),
       ]);
     });
     return NextResponse.json({ ok: true, id: created.id }, { status: 201 });

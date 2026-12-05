@@ -11,8 +11,8 @@ export async function generateMetadata(): Promise<Metadata> {
   await connection();
   const data = await readPortfolio();
   return {
-    title: `${data.profile.name} — Verified Digital ID Card`,
-    description: `${data.idCard.orgName} credential & QR ID badge for ${data.profile.name}.`,
+    title: `${data.profile.name} — Identity Card`,
+    description: `${data.idCard.orgName} ID card & Contact QR for ${data.profile.name}.`,
     alternates: { canonical: "/card" },
   };
 }
