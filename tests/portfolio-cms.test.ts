@@ -55,6 +55,7 @@ test("DEFAULT_PORTFOLIO matches strict schema and PDF dataset", () => {
   assert.equal(legacyParsed.data?.seo.title, DEFAULT_PORTFOLIO.seo.title);
   assert.equal(legacyParsed.data?.seo.googleVerificationCode, "");
   assert.equal(legacyParsed.data?.sections.showWelcomeLoader, true);
+  assert.deepEqual(legacyParsed.data?.referrals, []);
 });
 
 test("resolveThemeTokens handles presets and custom hex overrides", () => {

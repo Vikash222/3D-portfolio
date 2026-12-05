@@ -24,6 +24,7 @@ import { InboxPanel } from "./InboxPanel";
 import { MediaPanel } from "./MediaPanel";
 import { ProfilePanel } from "./ProfilePanel";
 import { ProjectsPanel } from "./ProjectsPanel";
+import { ReferralsPanel } from "./ReferralsPanel";
 import { SkillsAndTimelinePanel } from "./SkillsAndTimelinePanel";
 import { ThemeLayoutPanel } from "./ThemeLayoutPanel";
 
@@ -230,6 +231,7 @@ export function CmsStudio({
             <TabsTrigger value="projects">Projects ({data.projects.length})</TabsTrigger>
             <TabsTrigger value="skills">Skills, Education & Honors</TabsTrigger>
             <TabsTrigger value="media">Media Library ({data.media.length})</TabsTrigger>
+            <TabsTrigger value="referrals">Referrals ({data.referrals.length})</TabsTrigger>
             <TabsTrigger value="inbox">
               Inbox ({messages.filter((m) => !m.read).length > 0 ? `${messages.filter((m) => !m.read).length} new` : messages.length})
             </TabsTrigger>
@@ -249,6 +251,9 @@ export function CmsStudio({
           </TabsContent>
           <TabsContent value="media">
             <MediaPanel data={data} onChange={updateDraft} />
+          </TabsContent>
+          <TabsContent value="referrals">
+            <ReferralsPanel data={data} onChange={updateDraft} />
           </TabsContent>
           <TabsContent value="inbox">
             <InboxPanel messages={messages} alertsConfig={alertsConfig} onChange={setMessages} />

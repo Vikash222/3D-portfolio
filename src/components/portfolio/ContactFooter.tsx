@@ -8,6 +8,7 @@ import type { PortfolioData } from "@/lib/portfolio-schema";
 import { normalizeExternalUrl } from "@/lib/url";
 import { ResumePdfButton } from "./AnalyticsTracker";
 import { ContactForm } from "./ContactForm";
+import { ReferralsDialogButton } from "./ReferralsDialogButton";
 
 export function ContactFooter({ data }: { data: PortfolioData }) {
   const { profile, theme, sections } = data;
@@ -76,7 +77,11 @@ export function ContactFooter({ data }: { data: PortfolioData }) {
       )}
       <Separator />
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:px-6">
-        <p>{theme.footerText || `© ${new Date().getFullYear()} ${profile.name}`}</p>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <p>{theme.footerText || `© ${new Date().getFullYear()} ${profile.name}`}</p>
+          <span>·</span>
+          <ReferralsDialogButton referrals={data.referrals} />
+        </div>
         <Link href="/admin" className="inline-flex items-center gap-1.5 hover:text-primary">
           <SlidersHorizontal className="h-3.5 w-3.5" />
           Manage Portfolio in CMS

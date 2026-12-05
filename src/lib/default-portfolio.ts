@@ -286,6 +286,7 @@ export const DEFAULT_PORTFOLIO: PortfolioData = {
       kind: "document",
     },
   ],
+  referrals: [],
   seo: DEFAULT_SEO,
   updatedAt: "2026-12-05T12:45:00.000Z",
 };

@@ -53,6 +53,14 @@ export const mediaItemSchema = z.object({
   kind: z.enum(["portrait", "project", "document"]),
 });
 
+export const referralSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().min(1),
+  url: z.string().min(1),
+  badge: z.string(),
+  description: z.string(),
+});
+
 export const seoSchema = z.object({
   title: z.string().min(1),
   description: z.string().min(1),
@@ -111,6 +119,7 @@ export const portfolioSchema = z.object({
   education: z.array(educationSchema),
   achievements: z.array(achievementSchema),
   media: z.array(mediaItemSchema),
+  referrals: z.array(referralSchema).optional().default([]),
   seo: seoSchema.optional().default(DEFAULT_SEO),
   updatedAt: z.string(),
 });
@@ -122,3 +131,4 @@ export type AchievementItem = z.infer<typeof achievementSchema>;
 export type EducationItem = z.infer<typeof educationSchema>;
 export type MetricItem = z.infer<typeof metricSchema>;
 export type MediaItem = z.infer<typeof mediaItemSchema>;
+export type ReferralItem = z.infer<typeof referralSchema>;

@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 
 const TITLES = [
-  "Welcome",
   "नमस्ते • स्वागत है",
+  "Welcome",
   "ਸਤ ਸ੍ਰੀ ਅਕਾਲ",
   "নমস্কার • স্বাগতম",
   "नमस्कार • स्वागत आहे",
@@ -58,9 +58,8 @@ export function WelcomeLoader({
     <div
       role="status"
       aria-live="polite"
-      className={`fixed inset-0 z-50 flex items-center justify-center bg-background p-6 text-foreground transition-all duration-500 ${
-        exiting ? "pointer-events-none opacity-0" : "opacity-100"
-      }`}
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-background p-6 text-foreground transition-all duration-500 ${exiting ? "pointer-events-none opacity-0" : "opacity-100"
+        }`}
     >
       <div
         className="pointer-events-none absolute h-80 w-80 rounded-full opacity-20 blur-3xl"
