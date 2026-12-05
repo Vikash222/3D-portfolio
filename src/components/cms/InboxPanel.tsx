@@ -8,18 +8,15 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { MaskedAlertsConfig } from "@/lib/alerts-store";
 import type { InboxMessage } from "@/lib/messages-store";
 import { AdminPushNotificationsCard } from "./AdminPwaControls";
-import { AlertsSettingsCard } from "./AlertsSettingsCard";
 
 interface Props {
   messages: InboxMessage[];
-  alertsConfig: MaskedAlertsConfig;
   onChange: (next: InboxMessage[]) => void;
 }
 
-export function InboxPanel({ messages, alertsConfig, onChange }: Props) {
+export function InboxPanel({ messages, onChange }: Props) {
   const [filter, setFilter] = useState<"all" | "unread" | "starred">("all");
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
@@ -82,10 +79,9 @@ export function InboxPanel({ messages, alertsConfig, onChange }: Props) {
   return (
     <div className="space-y-6">
       <AdminPushNotificationsCard />
-      <AlertsSettingsCard initialConfig={alertsConfig} />
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <Tabs value={filter} onValueChange={(v) => setFilter(v as "all" | "unread" | "starred")}>
-          <TabsList className="bg-card">
+          <TabsList className="w-full flex-wrap bg-card sm:w-fit">
             <TabsTrigger value="all">All ({messages.length})</TabsTrigger>
             <TabsTrigger value="unread">Unread ({messages.filter((m) => !m.read).length})</TabsTrigger>
             <TabsTrigger value="starred">Starred ({messages.filter((m) => m.starred).length})</TabsTrigger>
@@ -93,7 +89,7 @@ export function InboxPanel({ messages, alertsConfig, onChange }: Props) {
         </Tabs>
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative w-full sm:w-64">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -138,18 +134,18 @@ export function InboxPanel({ messages, alertsConfig, onChange }: Props) {
             );
             return (
               <Card key={msg.id} className={!msg.read ? "border-primary/50 bg-card" : ""}>
-                <CardHeader className="flex flex-row items-start justify-between gap-4 pb-2">
-                  <div className="space-y-1">
+                <CardHeader className="flex flex-row items-start justify-between gap-3 pb-2">
+                  <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <CardTitle className="font-heading text-base">{msg.subject}</CardTitle>
                       {!msg.read && <Badge>New</Badge>}
                     </div>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="break-words text-xs text-muted-foreground">
                       From <span className="font-medium text-foreground">{msg.senderName}</span> ({msg.senderEmail}) ·{" "}
                       {new Date(msg.createdAt).toLocaleString()}
                     </p>
                   </div>
-                  <div className="flex items-center gap-1">
+                  <div className="flex shrink-0 items-center gap-1">
                     <Button
                       type="button"
                       size="icon"

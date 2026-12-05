@@ -16,7 +16,6 @@ import {
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { AiChatLog } from "@/lib/ai-logs-store";
-import type { MaskedAlertsConfig } from "@/lib/alerts-store";
 import type { AnalyticsData } from "@/lib/analytics-store";
 import type { InboxMessage } from "@/lib/messages-store";
 import { portfolioSchema, type PortfolioData } from "@/lib/portfolio-schema";
@@ -42,7 +41,6 @@ interface CmsStudioProps {
   initialMessages: InboxMessage[];
   initialAiLogs: AiChatLog[];
   initialAnalytics: AnalyticsData;
-  initialAlerts: MaskedAlertsConfig;
 }
 
 export function CmsStudio({
@@ -53,14 +51,12 @@ export function CmsStudio({
   initialMessages,
   initialAiLogs,
   initialAnalytics,
-  initialAlerts,
 }: CmsStudioProps) {
   const [authed, setAuthed] = useState(initialAuthed);
   const [data, setData] = useState<PortfolioData | null>(initialData);
   const [messages, setMessages] = useState<InboxMessage[]>(initialMessages);
   const [aiLogs, setAiLogs] = useState<AiChatLog[]>(initialAiLogs);
   const [analytics, setAnalytics] = useState<AnalyticsData>(initialAnalytics);
-  const [alertsConfig, setAlertsConfig] = useState<MaskedAlertsConfig>(initialAlerts);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState("");
@@ -79,12 +75,11 @@ export function CmsStudio({
   }, []);
 
   const loadPortfolio = async () => {
-    const [dataRes, msgRes, logRes, anRes, alRes] = await Promise.all([
+    const [dataRes, msgRes, logRes, anRes] = await Promise.all([
       fetch("/api/portfolio", { cache: "no-store" }),
       fetch("/api/messages", { cache: "no-store" }),
       fetch("/api/ai-logs", { cache: "no-store" }),
       fetch("/api/analytics", { cache: "no-store" }),
-      fetch("/api/alerts", { cache: "no-store" }),
     ]);
     if (dataRes.ok) {
       setData((await dataRes.json()) as PortfolioData);
@@ -97,10 +92,6 @@ export function CmsStudio({
         setAiLogs(logJson.logs);
       }
       if (anRes.ok) setAnalytics((await anRes.json()) as AnalyticsData);
-      if (alRes.ok) {
-        const alJson = (await alRes.json()) as { config: MaskedAlertsConfig };
-        setAlertsConfig(alJson.config);
-      }
       setAuthed(true);
       setDirty(false);
     }
@@ -212,24 +203,24 @@ export function CmsStudio({
     <div className="dark min-h-screen bg-background text-foreground">
       <AdminOpeningSplash logoUrl={brandLogo} name={brandName} />
       <header className="sticky top-0 z-40 border-b border-border bg-card/90 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
             <Image
               src={brandLogo}
               alt={brandName}
               width={36}
               height={36}
-              className="h-9 w-9 rounded-full border border-primary/60 bg-black object-cover object-top"
+              className="h-9 w-9 shrink-0 rounded-full border border-primary/60 bg-black object-cover object-top"
             />
-            <div>
-              <h1 className="font-heading text-base font-bold sm:text-lg">{brandName}</h1>
-              <p className="text-xs text-muted-foreground">
+            <div className="min-w-0 flex-1">
+              <h1 className="truncate font-heading text-base font-bold sm:text-lg">{brandName}</h1>
+              <p className="truncate text-xs text-muted-foreground">
                 {status || (dirty ? "Unsaved edits" : `Last published ${new Date(data.updatedAt).toLocaleString()}`)}
               </p>
             </div>
-            {dirty && <Badge variant="secondary">Draft Modified</Badge>}
+            {dirty && <Badge variant="secondary" className="shrink-0">Draft Modified</Badge>}
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto sm:justify-end">
             <AdminInstallButton />
             <Button type="button" variant="outline" size="sm" onClick={handleExport}>
               <Download className="mr-1.5 h-3.5 w-3.5" />
@@ -272,18 +263,18 @@ export function CmsStudio({
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
         <AnalyticsSummaryCard analytics={analytics} onChange={setAnalytics} />
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="flex h-auto flex-wrap justify-start gap-1 bg-card p-1">
-            <TabsTrigger value="profile">Profile & Portraits</TabsTrigger>
-            <TabsTrigger value="theme">Theme & Sections</TabsTrigger>
-            <TabsTrigger value="projects">Projects ({data.projects.length})</TabsTrigger>
-            <TabsTrigger value="skills">Skills, Education & Honors</TabsTrigger>
-            <TabsTrigger value="media">Media Library ({data.media.length})</TabsTrigger>
-            <TabsTrigger value="referrals">Referrals ({data.referrals.length})</TabsTrigger>
-            <TabsTrigger value="id-card">Contact Card</TabsTrigger>
-            <TabsTrigger value="inbox">
+          <TabsList className="flex w-full flex-wrap justify-start gap-1.5 bg-card p-1.5">
+            <TabsTrigger value="profile" className="flex-none px-2.5 py-1.5 text-xs sm:text-sm">Profile & Portraits</TabsTrigger>
+            <TabsTrigger value="theme" className="flex-none px-2.5 py-1.5 text-xs sm:text-sm">Theme & Sections</TabsTrigger>
+            <TabsTrigger value="projects" className="flex-none px-2.5 py-1.5 text-xs sm:text-sm">Projects ({data.projects.length})</TabsTrigger>
+            <TabsTrigger value="skills" className="flex-none px-2.5 py-1.5 text-xs sm:text-sm">Skills, Education & Honors</TabsTrigger>
+            <TabsTrigger value="media" className="flex-none px-2.5 py-1.5 text-xs sm:text-sm">Media ({data.media.length})</TabsTrigger>
+            <TabsTrigger value="referrals" className="flex-none px-2.5 py-1.5 text-xs sm:text-sm">Referrals ({data.referrals.length})</TabsTrigger>
+            <TabsTrigger value="id-card" className="flex-none px-2.5 py-1.5 text-xs sm:text-sm">Contact Card</TabsTrigger>
+            <TabsTrigger value="inbox" className="flex-none px-2.5 py-1.5 text-xs sm:text-sm">
               Inbox ({messages.filter((m) => !m.read).length > 0 ? `${messages.filter((m) => !m.read).length} new` : messages.length})
             </TabsTrigger>
-            <TabsTrigger value="ai-logs">AI Questions ({aiLogs.length})</TabsTrigger>
+            <TabsTrigger value="ai-logs" className="flex-none px-2.5 py-1.5 text-xs sm:text-sm">AI Questions ({aiLogs.length})</TabsTrigger>
           </TabsList>
 
           <TabsContent value="profile">
@@ -308,7 +299,7 @@ export function CmsStudio({
             <IdCardPanel data={data} onChange={updateDraft} />
           </TabsContent>
           <TabsContent value="inbox">
-            <InboxPanel messages={messages} alertsConfig={alertsConfig} onChange={setMessages} />
+            <InboxPanel messages={messages} onChange={setMessages} />
           </TabsContent>
           <TabsContent value="ai-logs">
             <AiLogsPanel logs={aiLogs} onChange={setAiLogs} />

@@ -70,7 +70,7 @@ export function AiLogsPanel({ logs, onChange }: Props) {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <Tabs value={filter} onValueChange={(v) => setFilter(v as "all" | "text" | "voice" | "gemini")}>
-          <TabsList className="bg-card">
+          <TabsList className="w-full flex-wrap bg-card sm:w-fit">
             <TabsTrigger value="all">All ({logs.length})</TabsTrigger>
             <TabsTrigger value="text">Text ({logs.filter((l) => l.inputMode === "text").length})</TabsTrigger>
             <TabsTrigger value="voice">Voice ({logs.filter((l) => l.inputMode === "voice").length})</TabsTrigger>
@@ -80,7 +80,7 @@ export function AiLogsPanel({ logs, onChange }: Props) {
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative w-full sm:w-64">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -117,8 +117,8 @@ export function AiLogsPanel({ logs, onChange }: Props) {
         <div className="grid gap-4">
           {filtered.map((log) => (
             <Card key={log.id}>
-              <CardHeader className="flex flex-row items-start justify-between gap-4 pb-2">
-                <div className="space-y-1.5">
+              <CardHeader className="flex flex-row items-start justify-between gap-3 pb-2">
+                <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge variant={log.inputMode === "voice" ? "default" : "secondary"} className="gap-1 text-[10px]">
                       {log.inputMode === "voice" ? <Mic className="h-3 w-3" /> : <MessageSquare className="h-3 w-3" />}

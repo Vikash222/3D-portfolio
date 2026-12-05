@@ -48,12 +48,12 @@ export function AnalyticsSummaryCard({ analytics, onChange }: Props) {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map(({ label, value, icon: Icon }) => (
           <Card key={label} className="border-border bg-card/70">
-            <CardContent className="flex items-center justify-between p-4">
-              <div>
-                <p className="text-xs text-muted-foreground">{label}</p>
+            <CardContent className="flex items-center justify-between gap-2 p-3.5 sm:p-4">
+              <div className="min-w-0">
+                <p className="truncate text-xs text-muted-foreground">{label}</p>
                 <p className="mt-1 font-heading text-2xl font-bold text-primary">{value}</p>
               </div>
-              <Icon className="h-5 w-5 text-primary/70" />
+              <Icon className="h-5 w-5 shrink-0 text-primary/70" />
             </CardContent>
           </Card>
         ))}

@@ -232,17 +232,17 @@ export function AdminPushNotificationsCard() {
 
   return (
     <Card>
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4">
-        <div>
-          <CardTitle className="flex items-center gap-2 font-heading text-lg">
-            <BellRing className="h-4 w-4 text-primary" />
-            Admin App &amp; Phone/Laptop Push Alerts
+      <CardHeader className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+        <div className="min-w-0 space-y-1">
+          <CardTitle className="flex items-center gap-2 font-heading text-base sm:text-lg">
+            <BellRing className="h-4 w-4 shrink-0 text-primary" />
+            <span>Admin App &amp; Phone/Laptop Push Alerts</span>
           </CardTitle>
           <CardDescription>
             Install `/admin` on your phone or laptop and receive instant pop-up notifications for new Inbox messages.
           </CardDescription>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Badge variant={subscribed ? "default" : "secondary"}>
             {subscribed ? `Alerts ON · ${deviceCount} device(s)` : `Alerts OFF · ${deviceCount} saved`}
           </Badge>
