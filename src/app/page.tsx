@@ -15,6 +15,10 @@ export async function generateMetadata(): Promise<Metadata> {
     title: data.seo.title,
     description: data.seo.description,
     keywords: data.seo.keywords,
+    alternates: { canonical: "/" },
+    ...(data.seo.googleVerificationCode
+      ? { verification: { google: data.seo.googleVerificationCode } }
+      : {}),
     icons: {
       icon: iconUrl,
       shortcut: iconUrl,

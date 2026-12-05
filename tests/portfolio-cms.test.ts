@@ -53,6 +53,7 @@ test("DEFAULT_PORTFOLIO matches strict schema and PDF dataset", () => {
   assert.equal(legacyParsed.success, true);
   assert.equal(legacyParsed.data?.profile.logoUrl, "/images/vikash-closeup.jpg");
   assert.equal(legacyParsed.data?.seo.title, DEFAULT_PORTFOLIO.seo.title);
+  assert.equal(legacyParsed.data?.seo.googleVerificationCode, "");
   assert.equal(legacyParsed.data?.sections.showWelcomeLoader, true);
 });
 

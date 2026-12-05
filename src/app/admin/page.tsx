@@ -1,5 +1,11 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { connection } from "next/server";
+
+export const metadata: Metadata = {
+  title: "Portfolio CMS",
+  robots: { index: false, follow: false },
+};
 import { CmsStudio } from "@/components/cms/CmsStudio";
 import { DEFAULT_ALERTS_CONFIG, maskAlertsConfig, readAlertsConfig } from "@/lib/alerts-store";
 import { EMPTY_ANALYTICS, readAnalytics } from "@/lib/analytics-store";

@@ -26,6 +26,13 @@ export function WelcomeLoader({
 
   useEffect(() => {
     if (!enabled || done) return;
+    if (
+      typeof navigator !== "undefined" &&
+      /bot|crawler|spider|googlebot|bingbot|lighthouse/i.test(navigator.userAgent)
+    ) {
+      const botTimer = setTimeout(() => setDone(true), 0);
+      return () => clearTimeout(botTimer);
+    }
     if (loop) {
       const interval = setInterval(
         () => setIndex((i) => (i + 1) % TITLES.length),

@@ -58,15 +58,17 @@ export const seoSchema = z.object({
   description: z.string().min(1),
   keywords: z.string(),
   ogImageUrl: z.string(),
+  googleVerificationCode: z.string().optional().default(""),
 });
 
 export const DEFAULT_SEO = {
-  title: "Vikash Kumar — Full-Stack Web, Mobile & AI/ML Developer",
+  title: "Vikash Kumar Portfolio — Full-Stack, Mobile & AI/ML Developer (mrvikash.in)",
   description:
-    "Portfolio of Vikash Kumar — B.Tech CSE undergraduate building production web, mobile, and AI-powered applications.",
+    "Official portfolio of Vikash Kumar (mrvikash) — Full-Stack Web, Flutter Mobile, and AI/ML Developer at IKGPTU Kapurthala. Explore 20+ production projects, resume, and contact details.",
   keywords:
-    "Vikash Kumar, Full-Stack Developer, Flutter Developer, AI ML Engineer, Next.js, React, IKGPTU, mrvikash.in",
+    "Vikash, Vikash Kumar, Vikash Portfolio, Vikash Kumar Portfolio, mrvikash, mrvikash.in, Full-Stack Developer, Flutter Developer, AI ML Engineer, Next.js, React, IKGPTU, Kapurthala",
   ogImageUrl: "",
+  googleVerificationCode: "",
 };
 
 export const portfolioSchema = z.object({

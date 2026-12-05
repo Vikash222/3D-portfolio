@@ -10,6 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: `${data.profile.name} — Resume`,
     description: `Live CMS-synced resume for ${data.profile.name}`,
+    alternates: { canonical: "/resume" },
   };
 }
 

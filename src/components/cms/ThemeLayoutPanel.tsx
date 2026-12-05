@@ -216,6 +216,15 @@ export function ThemeLayoutPanel({ data, onChange }: Props) {
               <Input id="seo-kw" value={seo.keywords} onChange={(e) => setSeo("keywords", e.target.value)} />
             </div>
             <div className="space-y-1.5">
+              <Label htmlFor="seo-gsc">Google Search Console Verification Code</Label>
+              <Input
+                id="seo-gsc"
+                value={seo.googleVerificationCode ?? ""}
+                onChange={(e) => setSeo("googleVerificationCode", e.target.value)}
+                placeholder="Paste meta tag content token from Search Console"
+              />
+            </div>
+            <div className="space-y-1.5">
               <Label>Social Share Image (OpenGraph)</Label>
               <Select
                 value={seo.ogImageUrl || "__auto__"}

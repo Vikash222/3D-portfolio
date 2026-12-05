@@ -338,10 +338,11 @@
     }
   ],
   "seo": {
-    "title": "Vikash Kumar — Full-Stack Web, Mobile & AI/ML Developer",
-    "description": "Portfolio of Vikash Kumar — B.Tech CSE undergraduate building production web, mobile, and AI-powered applications.",
-    "keywords": "Vikash Kumar, Full-Stack Developer, Flutter Developer, AI ML Engineer, Next.js, React, IKGPTU, mrvikash.in",
-    "ogImageUrl": ""
+    "title": "Vikash Kumar Portfolio — Full-Stack, Mobile & AI/ML Developer (mrvikash.in)",
+    "description": "Official portfolio of Vikash Kumar (mrvikash) — Full-Stack Web, Flutter Mobile, and AI/ML Developer at IKGPTU Kapurthala. Explore 20+ production projects, resume, and contact details.",
+    "keywords": "Vikash, Vikash Kumar, Vikash Portfolio, Vikash Kumar Portfolio, mrvikash, mrvikash.in, Full-Stack Developer, Flutter Developer, AI ML Engineer, Next.js, React, IKGPTU, Kapurthala",
+    "ogImageUrl": "",
+    "googleVerificationCode": ""
   },
   "updatedAt": "2026-12-05T13:31:20.544Z"
 }
