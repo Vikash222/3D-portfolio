@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { createClient } from "@libsql/client";
 import {
   maskAlertsConfig,
   readAlertsConfig,
@@ -13,6 +14,10 @@ import {
   resetAnalytics,
   trackAnalyticsEvent,
 } from "../src/lib/analytics-store";
+import {
+  readMediaFromTurso,
+  saveMediaToTurso,
+} from "../src/lib/media-store";
 import {
   addMessage,
   contactInputSchema,
@@ -151,6 +156,53 @@ test("alerts store preserves existing secrets and masks public DTO", async () =>
     assert.equal(masked.hasSmtpPass, true);
   } finally {
     await fs.rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("Turso SQLite backend stores portfolio, inbox, analytics, alerts, and media", async () => {
+  const db = createClient({ url: ":memory:" });
+  try {
+    const seeded = await readPortfolio(undefined, db);
+    assert.equal(seeded.profile.name, "Vikash Kumar");
+
+    const updated = await savePortfolio(
+      { ...seeded, profile: { ...seeded.profile, location: "Mohali, Punjab" } },
+      undefined,
+      db,
+    );
+    assert.equal(updated.profile.location, "Mohali, Punjab");
+    const reloaded = await readPortfolio(undefined, db);
+    assert.equal(reloaded.profile.location, "Mohali, Punjab");
+
+    const msg = await addMessage(
+      { senderName: "Riya", senderEmail: "riya@example.com", subject: "Offer", message: "Let's connect" },
+      undefined,
+      db,
+    );
+    let msgs = await readMessages(undefined, db);
+    assert.equal(msgs.length, 1);
+    msgs = await updateMessage(msg.id, { read: true, starred: true }, undefined, db);
+    assert.equal(msgs[0]?.starred, true);
+    msgs = await deleteMessage(msg.id, undefined, db);
+    assert.equal(msgs.length, 0);
+
+    const an = await trackAnalyticsEvent("view", undefined, "2026-12-05", db);
+    assert.equal(an.pageViews, 1);
+
+    await saveAlertsConfig({ enabled: true, smtpPass: "turso-pass" }, undefined, db);
+    const al = await readAlertsConfig(undefined, db);
+    assert.equal(al.smtpPass, "turso-pass");
+
+    const rawBytes = Buffer.from("hello-image-bytes");
+    await saveMediaToTurso(
+      { id: "m-1", filename: "avatar.png", contentType: "image/png", buffer: rawBytes },
+      db,
+    );
+    const media = await readMediaFromTurso("m-1", db);
+    assert.equal(media?.filename, "avatar.png");
+    assert.equal(media?.buffer.toString("utf8"), "hello-image-bytes");
+  } finally {
+    db.close();
   }
 });
 

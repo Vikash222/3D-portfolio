@@ -2,10 +2,20 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { ImageResponse } from "next/og";
 import { connection } from "next/server";
+import { readMediaFromTurso } from "@/lib/media-store";
 import { readPortfolio } from "@/lib/portfolio-store";
 import { resolveThemeTokens } from "@/lib/themes";
+import { isTursoEnabled } from "@/lib/turso";
 
 async function loadLocalPortraitDataUrl(portraitUrl: string): Promise<string | null> {
+  if (portraitUrl.startsWith("/api/media/") && isTursoEnabled()) {
+    const id = portraitUrl.replace("/api/media/", "").split("?")[0];
+    const media = await readMediaFromTurso(id);
+    if (media && media.contentType.startsWith("image/") && media.contentType !== "image/svg+xml") {
+      return `data:${media.contentType};base64,${media.buffer.toString("base64")}`;
+    }
+    return null;
+  }
   if (!portraitUrl.startsWith("/")) return null;
   const rel = portraitUrl.replace(/^\/+/, "");
   const fullPath = path.join(process.cwd(), "public", rel);
