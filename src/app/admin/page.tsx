@@ -1,11 +1,6 @@
 import { Suspense } from "react";
-import type { Metadata } from "next";
 import { connection } from "next/server";
-
-export const metadata: Metadata = {
-  title: "Portfolio CMS",
-  robots: { index: false, follow: false },
-};
+import { AdminLogoLoader } from "@/components/cms/AdminLogoLoader";
 import { CmsStudio } from "@/components/cms/CmsStudio";
 import { readAiLogs } from "@/lib/ai-logs-store";
 import { DEFAULT_ALERTS_CONFIG, maskAlertsConfig, readAlertsConfig } from "@/lib/alerts-store";
@@ -16,12 +11,17 @@ import { readPortfolio } from "@/lib/portfolio-store";
 
 async function DynamicAdmin() {
   await connection();
-  const authed = await isCmsAuthenticated();
+  const [authed, portfolio] = await Promise.all([isCmsAuthenticated(), readPortfolio()]);
+  const logoUrl = portfolio.profile.logoUrl || portfolio.profile.heroPortrait;
+  const ownerName = portfolio.profile.name;
+
   if (!authed) {
     return (
       <CmsStudio
         initialAuthed={false}
         initialData={null}
+        initialLogoUrl={logoUrl}
+        initialOwnerName={ownerName}
         initialMessages={[]}
         initialAiLogs={[]}
         initialAnalytics={EMPTY_ANALYTICS}
@@ -29,8 +29,8 @@ async function DynamicAdmin() {
       />
     );
   }
-  const [data, messages, aiLogs, analytics, alerts] = await Promise.all([
-    readPortfolio(),
+
+  const [messages, aiLogs, analytics, alerts] = await Promise.all([
     readMessages(),
     readAiLogs(),
     readAnalytics(),
@@ -39,7 +39,9 @@ async function DynamicAdmin() {
   return (
     <CmsStudio
       initialAuthed={true}
-      initialData={data}
+      initialData={portfolio}
+      initialLogoUrl={logoUrl}
+      initialOwnerName={ownerName}
       initialMessages={messages}
       initialAiLogs={aiLogs}
       initialAnalytics={analytics}
@@ -50,13 +52,7 @@ async function DynamicAdmin() {
 
 export default function AdminPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="dark flex min-h-screen items-center justify-center bg-background font-mono text-sm text-primary">
-          Loading CMS Studio...
-        </div>
-      }
-    >
+    <Suspense fallback={<AdminLogoLoader />}>
       <DynamicAdmin />
     </Suspense>
   );

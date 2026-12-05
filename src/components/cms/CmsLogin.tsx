@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, KeyRound, Lock, Mail } from "lucide-react";
+import { ArrowLeft, KeyRound, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -10,7 +11,15 @@ import { Label } from "@/components/ui/label";
 
 type Mode = "login" | "requestOtp" | "reset";
 
-export function CmsLogin({ onSuccess }: { onSuccess: () => void }) {
+export function CmsLogin({
+  onSuccess,
+  logoUrl = "/images/vikash-closeup.jpg",
+  ownerName = "Vikash Kumar",
+}: {
+  onSuccess: () => void;
+  logoUrl?: string;
+  ownerName?: string;
+}) {
   const [mode, setMode] = useState<Mode>("login");
   const [password, setPassword] = useState("");
   const [otp, setOtp] = useState("");
@@ -96,11 +105,21 @@ export function CmsLogin({ onSuccess }: { onSuccess: () => void }) {
     <div className="dark flex min-h-screen items-center justify-center bg-background p-4 text-foreground">
       <Card className="w-full max-w-md border-border bg-card shadow-2xl">
         <CardHeader className="space-y-2">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
-            {mode === "login" ? <Lock className="h-5 w-5" /> : <KeyRound className="h-5 w-5" />}
-          </div>
+          {mode === "login" ? (
+            <Image
+              src={logoUrl}
+              alt={ownerName}
+              width={48}
+              height={48}
+              className="h-12 w-12 rounded-full border border-primary/60 bg-black object-cover object-top"
+            />
+          ) : (
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
+              <KeyRound className="h-5 w-5" />
+            </div>
+          )}
           <CardTitle className="font-heading text-2xl">
-            {mode === "login" ? "Portfolio" : "Reset CMS Password"}
+            {mode === "login" ? ownerName : "Reset Password"}
           </CardTitle>
           <CardDescription>
             {mode === "login" &&

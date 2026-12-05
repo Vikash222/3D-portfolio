@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ChangeEvent } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { Download, ExternalLink, FileText, LogOut, RotateCcw, Save, Upload } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -19,6 +20,7 @@ import type { MaskedAlertsConfig } from "@/lib/alerts-store";
 import type { AnalyticsData } from "@/lib/analytics-store";
 import type { InboxMessage } from "@/lib/messages-store";
 import { portfolioSchema, type PortfolioData } from "@/lib/portfolio-schema";
+import { AdminLogoLoader, AdminOpeningSplash } from "./AdminLogoLoader";
 import { AdminInstallButton } from "./AdminPwaControls";
 import { AiLogsPanel } from "./AiLogsPanel";
 import { AnalyticsSummaryCard } from "./AnalyticsSummaryCard";
@@ -35,6 +37,8 @@ import { ThemeLayoutPanel } from "./ThemeLayoutPanel";
 interface CmsStudioProps {
   initialAuthed: boolean;
   initialData: PortfolioData | null;
+  initialLogoUrl?: string;
+  initialOwnerName?: string;
   initialMessages: InboxMessage[];
   initialAiLogs: AiChatLog[];
   initialAnalytics: AnalyticsData;
@@ -44,6 +48,8 @@ interface CmsStudioProps {
 export function CmsStudio({
   initialAuthed,
   initialData,
+  initialLogoUrl = "/images/vikash-closeup.jpg",
+  initialOwnerName = "Vikash Kumar",
   initialMessages,
   initialAiLogs,
   initialAnalytics,
@@ -183,25 +189,40 @@ export function CmsStudio({
     setAiLogs([]);
   };
 
-  if (!authed) return <CmsLogin onSuccess={() => void loadPortfolio()} />;
-  if (!data) {
+  const brandLogo = data?.profile.logoUrl || data?.profile.heroPortrait || initialLogoUrl;
+  const brandName = data?.profile.name || initialOwnerName;
+
+  if (!authed) {
     return (
-      <div className="dark flex min-h-screen items-center justify-center bg-background font-mono text-sm text-primary">
-        Loading portfolio workspace...
-      </div>
+      <>
+        <AdminOpeningSplash logoUrl={brandLogo} name={brandName} />
+        <CmsLogin
+          logoUrl={brandLogo}
+          ownerName={brandName}
+          onSuccess={() => void loadPortfolio()}
+        />
+      </>
     );
+  }
+  if (!data) {
+    return <AdminLogoLoader logoUrl={brandLogo} name={brandName} />;
   }
 
   return (
     <div className="dark min-h-screen bg-background text-foreground">
+      <AdminOpeningSplash logoUrl={brandLogo} name={brandName} />
       <header className="sticky top-0 z-40 border-b border-border bg-card/90 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary font-mono text-xs font-bold text-primary-foreground">
-              CMS
-            </span>
+            <Image
+              src={brandLogo}
+              alt={brandName}
+              width={36}
+              height={36}
+              className="h-9 w-9 rounded-full border border-primary/60 bg-black object-cover object-top"
+            />
             <div>
-              <h1 className="font-heading text-base font-bold sm:text-lg">Portfolio</h1>
+              <h1 className="font-heading text-base font-bold sm:text-lg">{brandName}</h1>
               <p className="text-xs text-muted-foreground">
                 {status || (dirty ? "Unsaved edits" : `Last published ${new Date(data.updatedAt).toLocaleString()}`)}
               </p>
