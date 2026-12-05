@@ -63,22 +63,24 @@ export const referralSchema = z.object({
 
 export const idCardSchema = z.object({
   enabled: z.boolean().optional().default(true),
-  orgName: z.string().optional().default("I.K. GUJRAL PUNJAB TECHNICAL UNIVERSITY"),
-  orgSubtitle: z.string().optional().default("Jalandhar-Kapurthala Highway, Jalandhar-144603"),
-  badgeLogoText: z.string().optional().default("PTU"),
-  department: z.string().optional().default("CSE"),
-  course: z.string().optional().default("B. Tech"),
-  section: z.string().optional().default("P2 Group"),
-  bloodGroup: z.string().optional().default("B+ve"),
+  headline: z.string().optional().default("Full-Stack Web, Mobile & AI/ML Developer"),
+  tagline: z
+    .string()
+    .optional()
+    .default("Available for Software Engineering, Full-Stack & AI/ML opportunities."),
   phone: z.string().optional().default("+91 7493929836"),
-  qrMode: z.enum(["vcard", "portfolio", "card", "resume", "custom"]).optional().default("vcard"),
+  whatsapp: z.string().optional().default("+91 7493929836"),
+  qrMode: z.enum(["vcard", "portfolio", "card", "resume", "custom"]).catch("vcard").default("vcard"),
   customQrUrl: z.string().optional().default(""),
   cardStyle: z
-    .enum(["university-red", "obsidian-gold", "executive-slate"])
-    .optional()
-    .default("university-red"),
-  showQr: z.boolean().optional().default(true),
+    .enum(["obsidian-gold", "emerald-platinum", "ivory-clean"])
+    .catch("obsidian-gold")
+    .default("obsidian-gold"),
   showPhoto: z.boolean().optional().default(true),
+  showQr: z.boolean().optional().default(true),
+  showPhone: z.boolean().optional().default(true),
+  showEmail: z.boolean().optional().default(true),
+  showLinks: z.boolean().optional().default(true),
 });
 
 export const DEFAULT_ID_CARD: z.infer<typeof idCardSchema> = idCardSchema.parse({});

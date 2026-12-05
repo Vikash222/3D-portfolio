@@ -52,10 +52,10 @@ export function Navbar({ data }: { data: PortfolioData }) {
         </nav>
         <div className="flex items-center gap-2">
           {(data.idCard?.enabled ?? true) && (
-            <Button asChild variant="outline" size="sm" title="Digital ID Card & QR">
+            <Button asChild variant="outline" size="sm" title="Digital Contact Card & QR">
               <Link href="/card">
                 <QrCode className="mr-1.5 h-3.5 w-3.5 text-primary" />
-                <span className="hidden sm:inline">ID Card</span>
+                <span className="hidden sm:inline">Contact Card</span>
               </Link>
             </Button>
           )}

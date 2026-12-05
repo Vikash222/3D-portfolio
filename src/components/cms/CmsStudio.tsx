@@ -258,7 +258,7 @@ export function CmsStudio({
             <TabsTrigger value="skills">Skills, Education & Honors</TabsTrigger>
             <TabsTrigger value="media">Media Library ({data.media.length})</TabsTrigger>
             <TabsTrigger value="referrals">Referrals ({data.referrals.length})</TabsTrigger>
-            <TabsTrigger value="id-card">ID Card</TabsTrigger>
+            <TabsTrigger value="id-card">Contact Card</TabsTrigger>
             <TabsTrigger value="inbox">
               Inbox ({messages.filter((m) => !m.read).length > 0 ? `${messages.filter((m) => !m.read).length} new` : messages.length})
             </TabsTrigger>

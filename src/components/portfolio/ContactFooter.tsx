@@ -43,7 +43,7 @@ export function ContactFooter({ data }: { data: PortfolioData }) {
                     <Button asChild variant="outline" size="sm">
                       <Link href="/card">
                         <QrCode className="mr-1.5 h-3.5 w-3.5 text-primary" />
-                        ID Card
+                        Contact Card
                       </Link>
                     </Button>
                   )}

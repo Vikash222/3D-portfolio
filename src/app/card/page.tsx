@@ -11,8 +11,8 @@ export async function generateMetadata(): Promise<Metadata> {
   await connection();
   const data = await readPortfolio();
   return {
-    title: `${data.profile.name} — Identity Card`,
-    description: `${data.idCard.orgName} ID card & Contact QR for ${data.profile.name}.`,
+    title: `${data.profile.name} — Contact Card`,
+    description: `Connect with ${data.profile.name} (${data.idCard.headline}) via phone, WhatsApp, email, or QR contact card.`,
     alternates: { canonical: "/card" },
   };
 }
@@ -24,7 +24,7 @@ async function DynamicCard() {
   const shareUrl = `${baseUrl.replace(/\/$/, "")}/card`;
   const { payload, caption } = resolveCardQrPayload(data, baseUrl);
   const qrDataUrl = await QRCode.toDataURL(payload, {
-    width: 300,
+    width: 320,
     margin: 1,
     errorCorrectionLevel: "M",
     color: { dark: "#08090D", light: "#FFFFFF" },
@@ -37,7 +37,7 @@ export default function CardPage() {
     <Suspense
       fallback={
         <div className="flex min-h-screen items-center justify-center bg-[#08090d] font-mono text-sm text-[#d4af37]">
-          Loading verified ID badge...
+          Loading contact card...
         </div>
       }
     >

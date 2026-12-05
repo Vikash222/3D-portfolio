@@ -8,19 +8,19 @@ function escapeVCard(val: string): string {
 export function buildVCardString(data: PortfolioData, baseUrl: string): string {
   const { profile, idCard } = data;
   const siteUrl = normalizeExternalUrl(profile.website) || baseUrl;
-  const title = [idCard?.course, idCard?.department].filter(Boolean).join(" · ") || profile.roleLine;
+  const title = idCard?.headline?.trim() || profile.roleLine;
   return [
     "BEGIN:VCARD",
     "VERSION:3.0",
     `FN:${escapeVCard(profile.name)}`,
     `TITLE:${escapeVCard(title)}`,
-    ...(idCard?.orgName ? [`ORG:${escapeVCard(idCard.orgName)}`] : []),
     ...(idCard?.phone?.trim() ? [`TEL;TYPE=CELL:${idCard.phone.trim()}`] : []),
     `EMAIL;TYPE=INTERNET:${profile.email}`,
     ...(siteUrl ? [`URL:${siteUrl}`] : []),
     ...(profile.github ? [`URL;TYPE=GitHub:${normalizeExternalUrl(profile.github)}`] : []),
     ...(profile.linkedin ? [`URL;TYPE=LinkedIn:${normalizeExternalUrl(profile.linkedin)}`] : []),
     `ADR;TYPE=HOME:;;${escapeVCard(profile.location)};;;;`,
+    ...(idCard?.tagline?.trim() ? [`NOTE:${escapeVCard(idCard.tagline.trim())}`] : []),
     "END:VCARD",
   ].join("\r\n");
 }
@@ -30,19 +30,19 @@ export function resolveCardQrPayload(data: PortfolioData, baseUrl: string): { pa
   const mode = data.idCard?.qrMode ?? "vcard";
 
   if (mode === "vcard") {
-    return { payload: buildVCardString(data, cleanBase), caption: "SCAN FOR CONTACT" };
+    return { payload: buildVCardString(data, cleanBase), caption: "Scan to save contact" };
   }
   if (mode === "card") {
-    return { payload: `${cleanBase}/card`, caption: "SCAN FOR ID CARD" };
+    return { payload: `${cleanBase}/card`, caption: "Scan for contact card" };
   }
   if (mode === "resume") {
-    return { payload: `${cleanBase}/resume`, caption: "SCAN FOR RESUME" };
+    return { payload: `${cleanBase}/resume`, caption: "Scan for resume" };
   }
   if (mode === "custom") {
     const custom = normalizeExternalUrl(data.idCard?.customQrUrl ?? "");
     if (custom) {
-      return { payload: custom, caption: "SCAN QR LINK" };
+      return { payload: custom, caption: "Scan QR link" };
     }
   }
-  return { payload: cleanBase, caption: "SCAN FOR PORTFOLIO" };
+  return { payload: cleanBase, caption: "Scan to open portfolio" };
 }

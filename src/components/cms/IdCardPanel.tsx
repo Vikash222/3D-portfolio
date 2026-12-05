@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { BadgeCheck, ExternalLink } from "lucide-react";
+import { Contact, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import { DEFAULT_ID_CARD, type IdCardConfig, type PortfolioData } from "@/lib/portfolio-schema";
 
 interface Props {
@@ -33,10 +34,10 @@ export function IdCardPanel({ data, onChange }: Props) {
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
           <div>
             <CardTitle className="flex items-center gap-2 font-heading text-lg">
-              <BadgeCheck className="h-4 w-4 text-primary" />
-              ID Card Visibility &amp; QR Controls
+              <Contact className="h-4 w-4 text-primary" />
+              Contact Card Visibility &amp; QR
             </CardTitle>
-            <CardDescription>Customize `/card` style, Contact QR behavior, and visible sections.</CardDescription>
+            <CardDescription>Control `/card` appearance, QR contact mode, and visible info.</CardDescription>
           </div>
           <Button asChild variant="outline" size="sm">
             <Link href="/card" target="_blank">
@@ -49,9 +50,12 @@ export function IdCardPanel({ data, onChange }: Props) {
           <div className="space-y-3 rounded-lg border border-border p-3">
             {(
               [
-                ["enabled", "Enable Public /card ID Route & Nav Link"],
-                ["showPhoto", "Show Portrait Photo on Card"],
+                ["enabled", "Enable Public /card Contact Card & Nav Link"],
+                ["showPhoto", "Show Profile Avatar"],
                 ["showQr", "Show Scannable Contact QR Code"],
+                ["showPhone", "Show Phone & WhatsApp Buttons"],
+                ["showEmail", "Show Email Button"],
+                ["showLinks", "Show Website, GitHub & LinkedIn Links"],
               ] as const
             ).map(([key, label]) => (
               <div key={key} className="flex items-center justify-between">
@@ -69,7 +73,7 @@ export function IdCardPanel({ data, onChange }: Props) {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label>ID Card Design Style</Label>
+              <Label>Card Theme</Label>
               <Select
                 value={card.cardStyle}
                 onValueChange={(v) => setCard("cardStyle", v as IdCardConfig["cardStyle"])}
@@ -78,9 +82,9 @@ export function IdCardPanel({ data, onChange }: Props) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="university-red">Classic University Red</SelectItem>
                   <SelectItem value="obsidian-gold">Obsidian &amp; Gold</SelectItem>
-                  <SelectItem value="executive-slate">Executive Slate Blue</SelectItem>
+                  <SelectItem value="emerald-platinum">Emerald Platinum</SelectItem>
+                  <SelectItem value="ivory-clean">Minimal Ivory</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -96,8 +100,8 @@ export function IdCardPanel({ data, onChange }: Props) {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="vcard">Direct Contact Save (vCard QR)</SelectItem>
-                  <SelectItem value="portfolio">Main Portfolio URL</SelectItem>
-                  <SelectItem value="card">This Digital ID Card (/card)</SelectItem>
+                  <SelectItem value="portfolio">Portfolio Website</SelectItem>
+                  <SelectItem value="card">This Contact Card (/card)</SelectItem>
                   <SelectItem value="resume">Synced Resume (/resume)</SelectItem>
                   <SelectItem value="custom">Custom URL</SelectItem>
                 </SelectContent>
@@ -107,7 +111,7 @@ export function IdCardPanel({ data, onChange }: Props) {
 
           {card.qrMode === "custom" && (
             <div className="space-y-1.5">
-              <Label htmlFor="idc-cqr">Custom QR Target URL</Label>
+              <Label htmlFor="idc-cqr">Custom QR URL</Label>
               <Input
                 id="idc-cqr"
                 value={card.customQrUrl}
@@ -121,75 +125,46 @@ export function IdCardPanel({ data, onChange }: Props) {
 
       <Card>
         <CardHeader>
-          <CardTitle className="font-heading text-lg">Identity Card Fields (Only Selected Info)</CardTitle>
+          <CardTitle className="font-heading text-lg">Contact Details on Card</CardTitle>
           <CardDescription>
-            Card displays only Name (from Profile), Department, Course, Section &amp; Blood Group — no extra text.
+            Name, email, location, website, GitHub &amp; LinkedIn automatically sync from Profile &amp; Portraits.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="idc-head">Role / Headline</Label>
+            <Input
+              id="idc-head"
+              value={card.headline}
+              onChange={(e) => setCard("headline", e.target.value)}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="idc-tag">Short Contact Tagline</Label>
+            <Textarea
+              id="idc-tag"
+              rows={2}
+              value={card.tagline}
+              onChange={(e) => setCard("tagline", e.target.value)}
+            />
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="idc-logo">Top-Left Emblem Text</Label>
-              <Input
-                id="idc-logo"
-                value={card.badgeLogoText}
-                onChange={(e) => setCard("badgeLogoText", e.target.value)}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="idc-org">Header Organization Name</Label>
-              <Input
-                id="idc-org"
-                value={card.orgName}
-                onChange={(e) => setCard("orgName", e.target.value)}
-              />
-            </div>
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label htmlFor="idc-sub">Header Sub-line / Address</Label>
-              <Input
-                id="idc-sub"
-                value={card.orgSubtitle}
-                onChange={(e) => setCard("orgSubtitle", e.target.value)}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="idc-dept">Department</Label>
-              <Input
-                id="idc-dept"
-                value={card.department}
-                onChange={(e) => setCard("department", e.target.value)}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="idc-course">Course</Label>
-              <Input
-                id="idc-course"
-                value={card.course}
-                onChange={(e) => setCard("course", e.target.value)}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="idc-sec">Section</Label>
-              <Input
-                id="idc-sec"
-                value={card.section}
-                onChange={(e) => setCard("section", e.target.value)}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="idc-bg">Blood Group</Label>
-              <Input
-                id="idc-bg"
-                value={card.bloodGroup}
-                onChange={(e) => setCard("bloodGroup", e.target.value)}
-              />
-            </div>
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label htmlFor="idc-ph">Phone (Included inside Contact QR / .vcf only — hidden on card)</Label>
+              <Label htmlFor="idc-ph">Phone Number</Label>
               <Input
                 id="idc-ph"
                 value={card.phone}
                 onChange={(e) => setCard("phone", e.target.value)}
+                placeholder="+91 7493929836"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="idc-wa">WhatsApp Number</Label>
+              <Input
+                id="idc-wa"
+                value={card.whatsapp}
+                onChange={(e) => setCard("whatsapp", e.target.value)}
+                placeholder="+91 7493929836"
               />
             </div>
           </div>
