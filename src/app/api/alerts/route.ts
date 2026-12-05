@@ -5,21 +5,23 @@ import {
   readAlertsConfig,
   saveAlertsConfig,
 } from "@/lib/alerts-store";
-import { isCmsAuthenticated } from "@/lib/auth";
+import { requireCmsAuth } from "@/lib/auth";
 import { dispatchInboxAlert } from "@/lib/send-alert";
 
 export async function GET() {
   await connection();
-  if (!(await isCmsAuthenticated())) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await requireCmsAuth();
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
   const cfg = await readAlertsConfig();
   return NextResponse.json({ config: maskAlertsConfig(cfg) }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function PUT(request: Request) {
-  if (!(await isCmsAuthenticated())) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await requireCmsAuth(request);
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
   try {
     const body = await request.json();
@@ -35,9 +37,10 @@ export async function PUT(request: Request) {
   }
 }
 
-export async function POST() {
-  if (!(await isCmsAuthenticated())) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+export async function POST(request: Request) {
+  const auth = await requireCmsAuth(request);
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
   const result = await dispatchInboxAlert(
     {

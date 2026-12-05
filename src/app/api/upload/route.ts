@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
-import { isCmsAuthenticated } from "@/lib/auth";
+import { requireCmsAuth } from "@/lib/auth";
 import { saveMediaToTurso } from "@/lib/media-store";
 import { readPortfolio, savePortfolio } from "@/lib/portfolio-store";
 import { isTursoEnabled } from "@/lib/turso";
@@ -11,14 +11,31 @@ const ALLOWED_TYPES: Record<string, string> = {
   "image/png": ".png",
   "image/jpeg": ".jpg",
   "image/webp": ".webp",
-  "image/svg+xml": ".svg",
   "application/pdf": ".pdf",
 };
 const MAX_BYTES = 4 * 1024 * 1024;
 
+function hasValidMagicBytes(mime: string, buf: Buffer): boolean {
+  if (buf.length < 4) return false;
+  if (mime === "image/png") {
+    return buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+  }
+  if (mime === "image/jpeg") {
+    return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  }
+  if (mime === "image/webp") {
+    return buf.subarray(0, 4).toString("ascii") === "RIFF" && buf.subarray(8, 12).toString("ascii") === "WEBP";
+  }
+  if (mime === "application/pdf") {
+    return buf.subarray(0, 5).toString("ascii") === "%PDF-";
+  }
+  return false;
+}
+
 export async function POST(request: Request) {
-  if (!(await isCmsAuthenticated())) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await requireCmsAuth(request);
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
   try {
     const form = await request.formData();
@@ -30,11 +47,16 @@ export async function POST(request: Request) {
     }
     const ext = ALLOWED_TYPES[file.type];
     if (!ext) {
-      return NextResponse.json({ error: "Unsupported file type" }, { status: 400 });
+      return NextResponse.json({ error: "Only PNG, JPG, WEBP, and PDF files are allowed." }, { status: 400 });
     }
     if (file.size > MAX_BYTES) {
       return NextResponse.json({ error: "File exceeds 4MB limit" }, { status: 400 });
     }
+    const buffer = Buffer.from(await file.arrayBuffer());
+    if (!hasValidMagicBytes(file.type, buffer)) {
+      return NextResponse.json({ error: "File content does not match declared file type." }, { status: 400 });
+    }
+
     const kind =
       kindRaw === "portrait" || kindRaw === "project" || kindRaw === "document"
         ? kindRaw
@@ -49,7 +71,6 @@ export async function POST(request: Request) {
       .slice(0, 40) || "asset";
     const id = `media-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const filename = `${safeStem}-${Date.now()}${ext}`;
-    const buffer = Buffer.from(await file.arrayBuffer());
 
     let url = `/uploads/${filename}`;
     if (isTursoEnabled()) {

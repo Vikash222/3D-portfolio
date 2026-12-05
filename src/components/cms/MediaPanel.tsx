@@ -90,7 +90,7 @@ export function MediaPanel({ data, onChange }: Props) {
               <Input
                 id="media-file"
                 type="file"
-                accept="image/png,image/jpeg,image/webp,image/svg+xml,application/pdf"
+                accept="image/png,image/jpeg,image/webp,application/pdf"
                 onChange={handleUpload}
                 disabled={uploading}
               />

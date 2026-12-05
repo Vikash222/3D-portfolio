@@ -1,7 +1,6 @@
 import { after, connection, NextResponse } from "next/server";
 import { trackAnalyticsEvent } from "@/lib/analytics-store";
-import { isCmsAuthenticated } from "@/lib/auth";
-import { dispatchInboxAlert } from "@/lib/send-alert";
+import { requireCmsAuth } from "@/lib/auth";
 import {
   addMessage,
   contactInputSchema,
@@ -10,11 +9,14 @@ import {
   readMessages,
   updateMessage,
 } from "@/lib/messages-store";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { dispatchInboxAlert } from "@/lib/send-alert";
 
 export async function GET() {
   await connection();
-  if (!(await isCmsAuthenticated())) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await requireCmsAuth();
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
   const messages = await readMessages();
   const unreadCount = messages.filter((m) => !m.read).length;
@@ -22,6 +24,14 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const ip = getClientIp(request);
+  const rate = await checkRateLimit(`contact:${ip}`, 5, 10 * 60 * 1000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: `Too many messages sent. Try again in ${rate.retryAfterSec}s.` },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSec) } },
+    );
+  }
   try {
     const payload = await request.json();
     const parsed = contactInputSchema.safeParse(payload);
@@ -45,8 +55,9 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  if (!(await isCmsAuthenticated())) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await requireCmsAuth(request);
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
   try {
     const body = (await request.json()) as {
@@ -75,8 +86,9 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  if (!(await isCmsAuthenticated())) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await requireCmsAuth(request);
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
   const id = new URL(request.url).searchParams.get("id");
   if (!id) {

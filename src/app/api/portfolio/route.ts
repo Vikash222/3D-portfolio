@@ -1,6 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { connection, NextResponse } from "next/server";
-import { isCmsAuthenticated } from "@/lib/auth";
+import { requireCmsAuth } from "@/lib/auth";
 import { portfolioSchema } from "@/lib/portfolio-schema";
 import { readPortfolio, resetPortfolio, savePortfolio } from "@/lib/portfolio-store";
 
@@ -13,8 +13,9 @@ export async function GET() {
 }
 
 export async function PUT(request: Request) {
-  if (!(await isCmsAuthenticated())) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await requireCmsAuth(request);
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
   try {
     const payload = await request.json();
@@ -27,6 +28,7 @@ export async function PUT(request: Request) {
     }
     const saved = await savePortfolio(parsed.data);
     revalidatePath("/");
+    revalidatePath("/resume");
     return NextResponse.json({ ok: true, data: saved });
   } catch {
     return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
@@ -34,8 +36,9 @@ export async function PUT(request: Request) {
 }
 
 export async function POST(request: Request) {
-  if (!(await isCmsAuthenticated())) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await requireCmsAuth(request);
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
   try {
     const body = (await request.json()) as { action?: string };
@@ -44,6 +47,7 @@ export async function POST(request: Request) {
     }
     const data = await resetPortfolio();
     revalidatePath("/");
+    revalidatePath("/resume");
     return NextResponse.json({ ok: true, data });
   } catch {
     return NextResponse.json({ error: "Reset failed" }, { status: 500 });

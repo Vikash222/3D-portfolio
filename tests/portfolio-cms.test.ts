@@ -26,7 +26,14 @@ import {
   readMessages,
   updateMessage,
 } from "../src/lib/messages-store";
-import { createSessionToken, verifyPassword, verifySessionToken } from "../src/lib/auth";
+import {
+  createSessionToken,
+  isCmsConfigured,
+  isSameOrigin,
+  verifyPassword,
+  verifySessionToken,
+} from "../src/lib/auth";
+import { checkRateLimit, clearRateLimit } from "../src/lib/rate-limit";
 import { DEFAULT_PORTFOLIO } from "../src/lib/default-portfolio";
 import { portfolioSchema } from "../src/lib/portfolio-schema";
 import { readPortfolio, resetPortfolio, savePortfolio } from "../src/lib/portfolio-store";
@@ -71,9 +78,11 @@ test("resolveThemeTokens handles presets and custom hex overrides", () => {
   assert.equal(fallback.accent, "#F59E0B");
 });
 
-test("normalizeExternalUrl adds https scheme when omitted", () => {
+test("normalizeExternalUrl adds https scheme and blocks dangerous schemes", () => {
   assert.equal(normalizeExternalUrl("linkedin.com/in/vikash"), "https://linkedin.com/in/vikash");
   assert.equal(normalizeExternalUrl("https://linkedin.com/in/vikash"), "https://linkedin.com/in/vikash");
+  assert.equal(normalizeExternalUrl("javascript:alert(1)"), "");
+  assert.equal(normalizeExternalUrl("data:text/html,<script>"), "");
   assert.equal(normalizeExternalUrl("  "), "");
 });
 
@@ -86,6 +95,53 @@ test("CMS auth verifies passwords and signed session tokens", () => {
   assert.equal(verifySessionToken(token, now + 1000), true);
   assert.equal(verifySessionToken(`${token}tampered`, now + 1000), false);
   assert.equal(verifySessionToken(token, now + 1000 * 60 * 60 * 24 * 8), false);
+
+  const sameOriginReq = new Request("https://mrvikash.in/api/portfolio", {
+    headers: { host: "mrvikash.in", origin: "https://mrvikash.in" },
+  });
+  const crossOriginReq = new Request("https://mrvikash.in/api/portfolio", {
+    headers: { host: "mrvikash.in", origin: "https://evil.example" },
+  });
+  assert.equal(isSameOrigin(sameOriginReq), true);
+  assert.equal(isSameOrigin(crossOriginReq), false);
+
+  const prevEnv = { ...process.env };
+  try {
+    (process.env as Record<string, string | undefined>).NODE_ENV = "production";
+    delete process.env.CMS_PASSWORD;
+    delete process.env.CMS_SECRET;
+    assert.equal(isCmsConfigured(), false);
+    assert.equal(verifyPassword("Vikash@2026"), false);
+  } finally {
+    process.env = prevEnv;
+  }
+});
+
+test("rate limiter blocks brute-force bursts and resets cleanly in Turso & memory", async () => {
+  const now = 1_700_000_000_000;
+  for (let i = 0; i < 3; i++) {
+    const r = await checkRateLimit("test-mem", 3, 60_000, { now, memoryOnly: true });
+    assert.equal(r.allowed, true);
+  }
+  const blocked = await checkRateLimit("test-mem", 3, 60_000, { now, memoryOnly: true });
+  assert.equal(blocked.allowed, false);
+  assert.equal(blocked.retryAfterSec, 60);
+  await clearRateLimit("test-mem", { memoryOnly: true });
+  const afterClear = await checkRateLimit("test-mem", 3, 60_000, { now, memoryOnly: true });
+  assert.equal(afterClear.allowed, true);
+
+  const db = createClient({ url: ":memory:" });
+  try {
+    await checkRateLimit("auth:1.2.3.4", 2, 10_000, { now, db });
+    await checkRateLimit("auth:1.2.3.4", 2, 10_000, { now, db });
+    const dbBlocked = await checkRateLimit("auth:1.2.3.4", 2, 10_000, { now, db });
+    assert.equal(dbBlocked.allowed, false);
+    await clearRateLimit("auth:1.2.3.4", { db });
+    const dbReset = await checkRateLimit("auth:1.2.3.4", 2, 10_000, { now, db });
+    assert.equal(dbReset.allowed, true);
+  } finally {
+    db.close();
+  }
 });
 
 test("portfolio store persists edits and resets to PDF defaults", async () => {

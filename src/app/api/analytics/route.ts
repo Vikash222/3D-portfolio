@@ -5,18 +5,25 @@ import {
   resetAnalytics,
   trackAnalyticsEvent,
 } from "@/lib/analytics-store";
-import { isCmsAuthenticated } from "@/lib/auth";
+import { requireCmsAuth } from "@/lib/auth";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export async function GET() {
   await connection();
-  if (!(await isCmsAuthenticated())) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await requireCmsAuth();
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
   const data = await readAnalytics();
   return NextResponse.json(data, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(request: Request) {
+  const ip = getClientIp(request);
+  const rate = await checkRateLimit(`analytics:${ip}`, 30, 60 * 1000);
+  if (!rate.allowed) {
+    return NextResponse.json({ error: "Rate limit exceeded" }, { status: 429 });
+  }
   try {
     const body = (await request.json()) as { event?: unknown };
     const parsed = analyticsEventSchema.safeParse(body.event);
@@ -30,9 +37,10 @@ export async function POST(request: Request) {
   }
 }
 
-export async function DELETE() {
-  if (!(await isCmsAuthenticated())) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+export async function DELETE(request: Request) {
+  const auth = await requireCmsAuth(request);
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
   const data = await resetAnalytics();
   return NextResponse.json({ ok: true, data });
