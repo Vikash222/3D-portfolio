@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
+import { readPasswordOverride, verifyScryptPassword } from "./auth-store";
 
 export const SESSION_COOKIE = "vk_cms_session";
 const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7;
@@ -35,19 +36,32 @@ export function verifyPassword(input: string): boolean {
   return crypto.timingSafeEqual(sha256(input), sha256(target));
 }
 
-export function createSessionToken(now = Date.now()): string {
+export async function verifyCmsPassword(input: string): Promise<boolean> {
+  if (!input) return false;
+  const override = await readPasswordOverride();
+  if (override) {
+    return verifyScryptPassword(input, override);
+  }
+  return verifyPassword(input);
+}
+
+export function createSessionToken(now = Date.now(), passwordVersion = "env"): string {
   const secret = getSecret();
   if (!secret) {
     throw new Error("CMS_SECRET is required in production");
   }
   const payload = Buffer.from(
-    JSON.stringify({ iss: "vk-cms", role: "admin", exp: now + SESSION_TTL_MS }),
+    JSON.stringify({ iss: "vk-cms", role: "admin", pv: passwordVersion, exp: now + SESSION_TTL_MS }),
   ).toString("base64url");
   const sig = crypto.createHmac("sha256", secret).update(payload).digest("base64url");
   return `${payload}.${sig}`;
 }
 
-export function verifySessionToken(token: string | undefined, now = Date.now()): boolean {
+export function verifySessionToken(
+  token: string | undefined,
+  now = Date.now(),
+  expectedPasswordVersion?: string,
+): boolean {
   const secret = getSecret();
   if (!secret || !token || !token.includes(".")) return false;
   const [payload, sig] = token.split(".");
@@ -60,14 +74,21 @@ export function verifySessionToken(token: string | undefined, now = Date.now()):
     const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as {
       iss?: string;
       role?: string;
+      pv?: string;
       exp?: number;
     };
-    return (
-      parsed.iss === "vk-cms" &&
-      parsed.role === "admin" &&
-      typeof parsed.exp === "number" &&
-      parsed.exp > now
-    );
+    if (
+      parsed.iss !== "vk-cms" ||
+      parsed.role !== "admin" ||
+      typeof parsed.exp !== "number" ||
+      parsed.exp <= now
+    ) {
+      return false;
+    }
+    if (expectedPasswordVersion !== undefined && (parsed.pv ?? "env") !== expectedPasswordVersion) {
+      return false;
+    }
+    return true;
   } catch {
     return false;
   }
@@ -88,10 +109,17 @@ export function isSameOrigin(request: Request): boolean {
 export async function isCmsAuthenticated(): Promise<boolean> {
   if (!isCmsConfigured()) return false;
   const store = await cookies();
-  return verifySessionToken(store.get(SESSION_COOKIE)?.value);
+  const override = await readPasswordOverride();
+  return verifySessionToken(
+    store.get(SESSION_COOKIE)?.value,
+    Date.now(),
+    override?.updatedAt ?? "env",
+  );
 }
 
-export async function requireCmsAuth(request?: Request): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
+export async function requireCmsAuth(
+  request?: Request,
+): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
   if (!isCmsConfigured()) {
     return { ok: false, status: 503, error: "CMS credentials are not configured." };
   }

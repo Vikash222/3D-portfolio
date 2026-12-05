@@ -2,18 +2,26 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { ArrowLeft, Lock } from "lucide-react";
+import { ArrowLeft, KeyRound, Lock, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
+type Mode = "login" | "requestOtp" | "reset";
+
 export function CmsLogin({ onSuccess }: { onSuccess: () => void }) {
+  const [mode, setMode] = useState<Mode>("login");
   const [password, setPassword] = useState("");
+  const [otp, setOtp] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [maskedEmail, setMaskedEmail] = useState("");
   const [error, setError] = useState("");
+  const [info, setInfo] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError("");
@@ -36,42 +44,193 @@ export function CmsLogin({ onSuccess }: { onSuccess: () => void }) {
     }
   };
 
+  const handleRequestOtp = async () => {
+    setLoading(true);
+    setError("");
+    setInfo("");
+    try {
+      const res = await fetch("/api/auth/forgot", { method: "POST" });
+      const body = (await res.json()) as { maskedEmail?: string; error?: string };
+      if (!res.ok) {
+        setError(body.error ?? "Could not send OTP email.");
+        return;
+      }
+      setMaskedEmail(body.maskedEmail ?? "your Gmail");
+      setInfo(`6-digit OTP sent to ${body.maskedEmail ?? "your Gmail"} (valid for 10 minutes).`);
+      setMode("reset");
+    } catch {
+      setError("Network error while requesting OTP.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleReset = async (e: FormEvent) => {
+    e.preventDefault();
+    setError("");
+    if (newPassword !== confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ otp, newPassword }),
+      });
+      const body = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setError(body.error ?? "Failed to verify OTP.");
+        return;
+      }
+      onSuccess();
+    } catch {
+      setError("Network error while resetting password.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="dark flex min-h-screen items-center justify-center bg-background p-4 text-foreground">
       <Card className="w-full max-w-md border-border bg-card shadow-2xl">
         <CardHeader className="space-y-2">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
-            <Lock className="h-5 w-5" />
+            {mode === "login" ? <Lock className="h-5 w-5" /> : <KeyRound className="h-5 w-5" />}
           </div>
-          <CardTitle className="font-heading text-2xl">Portfolio</CardTitle>
+          <CardTitle className="font-heading text-2xl">
+            {mode === "login" ? "Portfolio" : "Reset CMS Password"}
+          </CardTitle>
           <CardDescription>
-            Sign in with your CMS password to edit content, portraits, projects, and color themes.
+            {mode === "login" &&
+              "Sign in with your CMS password to edit content, portraits, projects, and color themes."}
+            {mode === "requestOtp" &&
+              "Send a one-time 6-digit verification code via Gmail SMTP to reset your CMS password."}
+            {mode === "reset" &&
+              `Enter the 6-digit OTP sent to ${maskedEmail} and choose a new password.`}
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="cms-password">CMS Admin Password</Label>
-              <Input
-                id="cms-password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter CMS password"
-                required
-              />
+        <CardContent className="space-y-4">
+          {mode === "login" && (
+            <form onSubmit={handleLogin} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="cms-password">CMS Admin Password</Label>
+                <Input
+                  id="cms-password"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter CMS password"
+                  required
+                />
+              </div>
+              {error && <p className="text-sm text-destructive">{error}</p>}
+              <Button type="submit" className="w-full" disabled={loading}>
+                {loading ? "Verifying..." : "Unlock CMS Studio"}
+              </Button>
+              <Button
+                type="button"
+                variant="link"
+                className="w-full text-xs text-muted-foreground"
+                onClick={() => {
+                  setError("");
+                  setInfo("");
+                  setMode("requestOtp");
+                }}
+              >
+                Forgot Password? Reset via Gmail OTP
+              </Button>
+            </form>
+          )}
+
+          {mode === "requestOtp" && (
+            <div className="space-y-4">
+              {error && <p className="text-sm text-destructive">{error}</p>}
+              <Button type="button" className="w-full" onClick={() => void handleRequestOtp()} disabled={loading}>
+                <Mail className="mr-2 h-4 w-4" />
+                {loading ? "Sending OTP..." : "Send 6-Digit OTP to Gmail"}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                className="w-full"
+                onClick={() => {
+                  setError("");
+                  setMode("login");
+                }}
+              >
+                Back to Login
+              </Button>
             </div>
-            {error && <p className="text-sm text-destructive">{error}</p>}
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? "Verifying..." : "Unlock CMS Studio"}
-            </Button>
-            <Button asChild variant="ghost" className="w-full">
-              <Link href="/">
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Back to Portfolio
-              </Link>
-            </Button>
-          </form>
+          )}
+
+          {mode === "reset" && (
+            <form onSubmit={handleReset} className="space-y-3">
+              {info && <p className="text-xs text-emerald-400">{info}</p>}
+              <div className="space-y-1.5">
+                <Label htmlFor="cms-otp">6-Digit OTP</Label>
+                <Input
+                  id="cms-otp"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
+                  placeholder="123456"
+                  required
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="cms-new-pw">New Password (min 8 chars)</Label>
+                <Input
+                  id="cms-new-pw"
+                  type="password"
+                  minLength={8}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="cms-confirm-pw">Confirm New Password</Label>
+                <Input
+                  id="cms-confirm-pw"
+                  type="password"
+                  minLength={8}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  required
+                />
+              </div>
+              {error && <p className="text-sm text-destructive">{error}</p>}
+              <Button type="submit" className="w-full" disabled={loading}>
+                {loading ? "Resetting..." : "Verify OTP & Set New Password"}
+              </Button>
+              <div className="flex items-center justify-between gap-2">
+                <Button type="button" variant="link" size="sm" onClick={() => void handleRequestOtp()} disabled={loading}>
+                  Resend OTP
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setError("");
+                    setMode("login");
+                  }}
+                >
+                  Back to Login
+                </Button>
+              </div>
+            </form>
+          )}
+
+          <Button asChild variant="ghost" className="w-full">
+            <Link href="/">
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Back to Portfolio
+            </Link>
+          </Button>
         </CardContent>
       </Card>
     </div>

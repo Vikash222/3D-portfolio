@@ -33,7 +33,16 @@ import {
   verifyPassword,
   verifySessionToken,
 } from "../src/lib/auth";
+import {
+  clearPasswordResetOtp,
+  createPasswordResetOtp,
+  readPasswordOverride,
+  savePasswordOverride,
+  verifyAndConsumeOtp,
+  verifyScryptPassword,
+} from "../src/lib/auth-store";
 import { checkRateLimit, clearRateLimit } from "../src/lib/rate-limit";
+import { maskEmailAddress } from "../src/lib/send-alert";
 import { DEFAULT_PORTFOLIO } from "../src/lib/default-portfolio";
 import { portfolioSchema } from "../src/lib/portfolio-schema";
 import { readPortfolio, resetPortfolio, savePortfolio } from "../src/lib/portfolio-store";
@@ -295,5 +304,50 @@ test("inbox store adds, marks read/starred, marks all read, and deletes messages
     assert.equal(list[0]?.id, m2.id);
   } finally {
     await fs.rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("OTP reset store verifies single-use codes, expires, locks after 5 tries, and invalidates old sessions", async () => {
+  assert.equal(maskEmailAddress("emails.vikash@gmail.com"), "em***********@gmail.com");
+
+  const db = createClient({ url: ":memory:" });
+  try {
+    const now = 1_700_000_000_000;
+    const otp = await createPasswordResetOtp(undefined, db, now);
+    assert.match(otp, /^\d{6}$/);
+
+    const wrong = await verifyAndConsumeOtp("000000", undefined, db, now + 1000);
+    assert.equal(wrong.ok, false);
+
+    const valid = await verifyAndConsumeOtp(otp, undefined, db, now + 2000);
+    assert.equal(valid.ok, true);
+
+    const reused = await verifyAndConsumeOtp(otp, undefined, db, now + 3000);
+    assert.equal(reused.ok, false);
+
+    const expiredOtp = await createPasswordResetOtp(undefined, db, now);
+    const expiredRes = await verifyAndConsumeOtp(expiredOtp, undefined, db, now + 11 * 60 * 1000);
+    assert.equal(expiredRes.ok, false);
+
+    const lockOtp = await createPasswordResetOtp(undefined, db, now);
+    for (let i = 0; i < 5; i++) {
+      await verifyAndConsumeOtp("999999", undefined, db, now + 1000);
+    }
+    const lockedRes = await verifyAndConsumeOtp(lockOtp, undefined, db, now + 2000);
+    assert.equal(lockedRes.ok, false);
+
+    const oldToken = createSessionToken(now, "env");
+    const rec = await savePasswordOverride("MyNewStrongPass#2026", undefined, db, "2026-12-06T00:00:00Z");
+    const loaded = await readPasswordOverride(undefined, db);
+    assert.ok(loaded);
+    assert.equal(verifyScryptPassword("MyNewStrongPass#2026", loaded), true);
+    assert.equal(verifyScryptPassword("WrongPass", loaded), false);
+    assert.equal(verifySessionToken(oldToken, now + 1000, rec.updatedAt), false);
+    const freshToken = createSessionToken(now, rec.updatedAt);
+    assert.equal(verifySessionToken(freshToken, now + 1000, rec.updatedAt), true);
+
+    await clearPasswordResetOtp(undefined, db);
+  } finally {
+    db.close();
   }
 });

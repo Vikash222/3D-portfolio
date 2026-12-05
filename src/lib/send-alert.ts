@@ -5,10 +5,93 @@ import {
   type AlertsConfig,
 } from "./alerts-store";
 import type { InboxMessage } from "./messages-store";
+import { readPortfolio } from "./portfolio-store";
 
 export interface AlertDispatchResult {
   sent: boolean;
   status: string;
+}
+
+async function sendSmtpMail(params: {
+  host: string;
+  port: number;
+  user: string;
+  pass: string;
+  to: string;
+  replyTo?: string;
+  subject: string;
+  text: string;
+  html: string;
+}) {
+  const transport = nodemailer.createTransport({
+    host: params.host,
+    port: params.port,
+    secure: params.port === 465,
+    auth: { user: params.user, pass: params.pass },
+    connectionTimeout: 6000,
+    socketTimeout: 8000,
+  });
+  await transport.sendMail({
+    from: `"Portfolio CMS" <${params.user}>`,
+    to: params.to,
+    ...(params.replyTo ? { replyTo: params.replyTo } : {}),
+    subject: params.subject,
+    text: params.text,
+    html: params.html,
+  });
+}
+
+export function maskEmailAddress(email: string): string {
+  const [local, domain] = email.split("@");
+  if (!local || !domain) return "your configured email";
+  const prefix = local.slice(0, 2);
+  return `${prefix}${"*".repeat(Math.max(2, local.length - 2))}@${domain}`;
+}
+
+export async function sendPasswordResetOtpEmail(
+  otp: string,
+): Promise<{ sent: true; maskedEmail: string } | { sent: false; error: string }> {
+  const [cfg, portfolio] = await Promise.all([readAlertsConfig(), readPortfolio()]);
+  const host = process.env.SMTP_HOST?.trim() || cfg.smtpHost || "smtp.gmail.com";
+  const port = Number(process.env.SMTP_PORT) || cfg.smtpPort || 465;
+  const user = process.env.SMTP_USER?.trim() || cfg.smtpUser || portfolio.profile.email;
+  const pass = process.env.SMTP_PASS?.trim() || cfg.smtpPass || "";
+  const recipient =
+    process.env.CMS_RECOVERY_EMAIL?.trim() || cfg.recipientEmail || portfolio.profile.email;
+
+  if (!user || !pass) {
+    return {
+      sent: false,
+      error:
+        "Gmail App Password (SMTP_PASS) is not configured yet. Add SMTP_PASS in Vercel Environment Variables or /admin → Inbox → Instant Alerts.",
+    };
+  }
+
+  try {
+    await sendSmtpMail({
+      host,
+      port,
+      user,
+      pass,
+      to: recipient,
+      subject: `[Portfolio CMS] Password Reset OTP: ${otp}`,
+      text: `Your Portfolio CMS password reset OTP is: ${otp}\n\nThis code expires in 10 minutes and can be used once. If you did not request this, ignore this email.`,
+      html: `
+        <div style="font-family:sans-serif;max-width:520px;line-height:1.5;color:#111">
+          <h2 style="margin:0 0 8px">Portfolio CMS Password Reset</h2>
+          <p style="margin:0 0 14px;color:#444">Use the 6-digit OTP below to reset your CMS password. It expires in <strong>10 minutes</strong>.</p>
+          <div style="display:inline-block;padding:12px 22px;background:#08090D;color:#D4AF37;font-family:monospace;font-size:28px;font-weight:700;letter-spacing:0.2em;border-radius:10px">${otp}</div>
+          <p style="margin:14px 0 0;font-size:12px;color:#666">If you did not request a password reset, you can safely ignore this email.</p>
+        </div>
+      `,
+    });
+    return { sent: true, maskedEmail: maskEmailAddress(recipient) };
+  } catch (err) {
+    return {
+      sent: false,
+      error: err instanceof Error ? `SMTP delivery failed: ${err.message}` : "SMTP delivery failed",
+    };
+  }
 }
 
 export async function dispatchInboxAlert(
@@ -37,19 +120,15 @@ export async function dispatchInboxAlert(
   try {
     if (cfg.provider === "smtp") {
       const pass = cfg.smtpPass || process.env.SMTP_PASS || "";
-      if (!cfg.smtpHost || !cfg.smtpUser || !pass) {
+      const user = cfg.smtpUser || process.env.SMTP_USER || "";
+      if (!cfg.smtpHost || !user || !pass) {
         status = "SMTP credentials incomplete (set SMTP host, user, and App Password)";
       } else {
-        const transport = nodemailer.createTransport({
+        await sendSmtpMail({
           host: cfg.smtpHost,
           port: cfg.smtpPort,
-          secure: cfg.smtpPort === 465,
-          auth: { user: cfg.smtpUser, pass },
-          connectionTimeout: 6000,
-          socketTimeout: 8000,
-        });
-        await transport.sendMail({
-          from: `"Portfolio Inbox" <${cfg.smtpUser}>`,
+          user,
+          pass,
           to: recipient,
           replyTo: msg.senderEmail,
           subject,

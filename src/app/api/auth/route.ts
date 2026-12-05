@@ -5,8 +5,9 @@ import {
   isCmsConfigured,
   isSameOrigin,
   SESSION_COOKIE,
-  verifyPassword,
+  verifyCmsPassword,
 } from "@/lib/auth";
+import { readPasswordOverride } from "@/lib/auth-store";
 import { checkRateLimit, clearRateLimit, getClientIp } from "@/lib/rate-limit";
 
 const AUTH_WINDOW_MS = 15 * 60 * 1000;
@@ -40,18 +41,23 @@ export async function POST(request: Request) {
   try {
     const body = (await request.json()) as { password?: unknown };
     const password = typeof body.password === "string" ? body.password : "";
-    if (!password || !verifyPassword(password)) {
+    if (!password || !(await verifyCmsPassword(password))) {
       return NextResponse.json({ error: "Invalid CMS password." }, { status: 401 });
     }
     await clearRateLimit(limitKey);
+    const override = await readPasswordOverride();
     const res = NextResponse.json({ ok: true });
-    res.cookies.set(SESSION_COOKIE, createSessionToken(), {
-      httpOnly: true,
-      sameSite: "lax",
-      path: "/",
-      secure: process.env.NODE_ENV === "production",
-      maxAge: 60 * 60 * 24 * 7,
-    });
+    res.cookies.set(
+      SESSION_COOKIE,
+      createSessionToken(Date.now(), override?.updatedAt ?? "env"),
+      {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        secure: process.env.NODE_ENV === "production",
+        maxAge: 60 * 60 * 24 * 7,
+      },
+    );
     return res;
   } catch {
     return NextResponse.json({ error: "Malformed request body." }, { status: 400 });
