@@ -1,6 +1,8 @@
-import type { CSSProperties, ReactNode } from "react";
+"use client";
+
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type { PortfolioData } from "@/lib/portfolio-schema";
-import { resolveThemeTokens } from "@/lib/themes";
+import { resolveThemeTokens, type ThemePresetId } from "@/lib/themes";
 
 interface PortfolioThemeWrapperProps {
   theme: PortfolioData["theme"];
@@ -8,7 +10,22 @@ interface PortfolioThemeWrapperProps {
 }
 
 export function PortfolioThemeWrapper({ theme, children }: PortfolioThemeWrapperProps) {
-  const t = resolveThemeTokens(theme.presetId, theme.customAccent);
+  const [overridePreset, setOverridePreset] = useState<ThemePresetId | null>(null);
+
+  useEffect(() => {
+    const onTheme = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ presetId?: ThemePresetId | null }>).detail;
+      if (detail && "presetId" in detail) {
+        setOverridePreset(detail.presetId ?? null);
+      }
+    };
+    window.addEventListener("portfolio:agent-theme", onTheme);
+    return () => window.removeEventListener("portfolio:agent-theme", onTheme);
+  }, []);
+
+  const activePreset = overridePreset ?? theme.presetId;
+  const activeAccent = overridePreset ? "" : theme.customAccent;
+  const t = resolveThemeTokens(activePreset, activeAccent);
   const style = {
     "--background": t.bg,
     "--foreground": t.text,
@@ -33,7 +50,7 @@ export function PortfolioThemeWrapper({ theme, children }: PortfolioThemeWrapper
   return (
     <div
       style={style}
-      className={`${t.isDark ? "dark" : ""} min-h-screen bg-background text-foreground selection:bg-primary selection:text-primary-foreground`}
+      className={`${t.isDark ? "dark" : ""} min-h-screen bg-background text-foreground transition-colors duration-300 selection:bg-primary selection:text-primary-foreground`}
     >
       {children}
     </div>

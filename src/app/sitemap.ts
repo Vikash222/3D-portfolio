@@ -5,5 +5,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     { url: base, changeFrequency: "weekly", priority: 1 },
     { url: `${base}/resume`, changeFrequency: "weekly", priority: 0.8 },
+    { url: `${base}/card`, changeFrequency: "monthly", priority: 0.7 },
   ];
 }

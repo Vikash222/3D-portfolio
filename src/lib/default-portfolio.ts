@@ -36,6 +36,7 @@ export const DEFAULT_PORTFOLIO: PortfolioData = {
     showContact: true,
     showWelcomeLoader: true,
     showAiAssistant: true,
+    showGitHubStats: true,
   },
   metrics: [
     { id: "m-apps", value: "20+", label: "Production Apps Shipped" },

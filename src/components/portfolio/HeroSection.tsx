@@ -6,6 +6,8 @@ import { Card } from "@/components/ui/card";
 import type { PortfolioData } from "@/lib/portfolio-schema";
 import { normalizeExternalUrl } from "@/lib/url";
 import { EmailDialogButton } from "./ContactForm";
+import { HeroTiltCard } from "./HeroTiltCard";
+import { ParticleMeshCanvas } from "./ParticleMeshCanvas";
 
 export function HeroSection({ data }: { data: PortfolioData }) {
   const { profile, theme, sections, metrics } = data;
@@ -13,11 +15,12 @@ export function HeroSection({ data }: { data: PortfolioData }) {
 
   return (
     <section className="relative overflow-hidden border-b border-border bg-architectural-grid">
+      <ParticleMeshCanvas />
       <div
         className="pointer-events-none absolute -top-24 right-0 h-[520px] w-[520px] rounded-full blur-3xl opacity-20"
         style={{ background: "radial-gradient(circle, var(--primary) 0%, transparent 70%)" }}
       />
-      <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:py-20">
+      <div className="relative z-10 mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:py-20">
         <div className="space-y-6 lg:col-span-7">
           <div className="flex flex-wrap items-center gap-2.5">
             {profile.isAvailable && (
@@ -82,13 +85,13 @@ export function HeroSection({ data }: { data: PortfolioData }) {
             </div>
           )}
         </div>
-        <div className="lg:col-span-5">
+        <HeroTiltCard className="lg:col-span-5">
           <Card className="relative overflow-hidden rounded-3xl border-border bg-gradient-to-b from-card via-card to-background p-4 pb-0 shadow-2xl">
             <div
               className="pointer-events-none absolute inset-x-8 top-6 h-72 rounded-full blur-3xl opacity-25"
               style={{ background: "radial-gradient(circle, var(--primary) 0%, transparent 70%)" }}
             />
-            <div className="relative flex justify-center pt-2">
+            <div className="relative flex justify-center pt-2" style={{ transform: "translateZ(20px)" }}>
               <Image
                 src={profile.heroPortrait}
                 alt={`${profile.name} portrait`}
@@ -99,7 +102,7 @@ export function HeroSection({ data }: { data: PortfolioData }) {
               />
             </div>
             {theme.heroBadge && (
-              <div className="relative z-20 -mt-8 mb-4 flex items-center justify-center">
+              <div className="relative z-20 -mt-8 mb-4 flex items-center justify-center" style={{ transform: "translateZ(34px)" }}>
                 <Badge className="gap-1.5 border border-border bg-background/90 px-3.5 py-1.5 text-xs font-medium text-foreground shadow-lg backdrop-blur">
                   <Sparkles className="h-3.5 w-3.5 text-primary" />
                   {theme.heroBadge}
@@ -107,7 +110,7 @@ export function HeroSection({ data }: { data: PortfolioData }) {
               </div>
             )}
           </Card>
-        </div>
+        </HeroTiltCard>
       </div>
     </section>
   );

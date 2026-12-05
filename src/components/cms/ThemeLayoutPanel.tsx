@@ -32,6 +32,7 @@ const SECTION_LABELS: Array<[keyof PortfolioData["sections"], string]> = [
   ["showContact", "Contact Spotlight Card"],
   ["showWelcomeLoader", "5.5s Multilingual Welcome Intro Loader"],
   ["showAiAssistant", "Draggable Voice & Text AI Assistant"],
+  ["showGitHubStats", "Live GitHub Stats & Contribution Heatmap"],
 ];
 
 export function ThemeLayoutPanel({ data, onChange }: Props) {

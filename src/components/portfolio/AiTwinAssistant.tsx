@@ -5,6 +5,8 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   ArrowUpRight,
+  Briefcase,
+  CalendarClock,
   GripHorizontal,
   MessageSquare,
   Mic,
@@ -19,13 +21,14 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { AssistantAction, AssistantReply } from "@/lib/assistant-engine";
+import type { AssistantAction, AssistantReply, JdMatchResult } from "@/lib/assistant-engine";
+import { JdMatchPanel, QuickCallbackCard } from "./AgentPanels";
 
 interface ChatEntry {
   id: string;
   role: "user" | "assistant";
   text: string;
-  action?: AssistantAction;
+  actions?: AssistantAction[];
 }
 
 interface SpeechRecognitionAlternativeLike {
@@ -76,10 +79,10 @@ interface Props {
 }
 
 const QUICK_PROMPTS = [
-  "Hey Vikash, introduce yourself",
-  "Hostel Kavach ke baare me batao",
-  "What's your tech stack?",
-  "Open resume",
+  "Show AI/ML projects",
+  "Switch to Emerald theme",
+  "Open QR card",
+  "Book Quick Callback",
 ];
 
 function cleanTextForSpeech(text: string): string {
@@ -107,7 +110,12 @@ export function AiTwinAssistant({ name, avatarUrl, enabled, waitForWelcome = fal
   const router = useRouter();
   const [welcomeDone, setWelcomeDone] = useState(!waitForWelcome);
   const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState<"text" | "voice">("text");
+  const [mode, setMode] = useState<"text" | "voice" | "jd">("text");
+  const [showCallback, setShowCallback] = useState(false);
+  const [callbackNote, setCallbackNote] = useState("");
+  const [jdResult, setJdResult] = useState<JdMatchResult | null>(null);
+  const [jdSummary, setJdSummary] = useState("");
+  const [jdLoading, setJdLoading] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [micPermission, setMicPermission] = useState<MicPermissionState>("unknown");
   const [requestingMic, setRequestingMic] = useState(false);
@@ -123,7 +131,7 @@ export function AiTwinAssistant({ name, avatarUrl, enabled, waitForWelcome = fal
     {
       id: "welcome",
       role: "assistant",
-      text: `Hi! I'm ${name}'s AI twin. Ask me anything by text or voice — or say "open projects" or "open resume".`,
+      text: `Hi! I'm ${name}'s Portfolio Agent. I can answer questions, filter projects, switch live themes, score your JD, open my QR card, or book a callback.`,
     },
   ]);
 
@@ -241,7 +249,7 @@ export function AiTwinAssistant({ name, avatarUrl, enabled, waitForWelcome = fal
     window.speechSynthesis.speak(utter);
   };
 
-  const runAction = (action?: AssistantAction) => {
+  const runAction = (action?: AssistantAction, allowExternal = false) => {
     if (!action) return;
     if (action.type === "scroll") {
       if (action.target === "#") {
@@ -249,9 +257,31 @@ export function AiTwinAssistant({ name, avatarUrl, enabled, waitForWelcome = fal
       } else {
         document.querySelector(action.target)?.scrollIntoView({ behavior: "smooth" });
       }
+    } else if (action.type === "filter_projects") {
+      window.dispatchEvent(
+        new CustomEvent("portfolio:agent-projects", {
+          detail: {
+            category: action.category,
+            query: action.query,
+            openProjectId: action.openProjectId,
+          },
+        }),
+      );
+      document.querySelector("#projects")?.scrollIntoView({ behavior: "smooth" });
+    } else if (action.type === "switch_theme") {
+      window.dispatchEvent(
+        new CustomEvent("portfolio:agent-theme", { detail: { presetId: action.presetId } }),
+      );
+    } else if (action.type === "open_panel") {
+      if (action.panel === "callback") {
+        setShowCallback(true);
+        setMode("text");
+      } else {
+        setMode("jd");
+      }
     } else if (action.type === "route") {
       router.push(action.target);
-    } else if (action.type === "external") {
+    } else if (action.type === "external" && allowExternal) {
       window.open(action.target, "_blank", "noopener,noreferrer");
     }
   };
@@ -281,6 +311,7 @@ export function AiTwinAssistant({ name, avatarUrl, enabled, waitForWelcome = fal
       });
       const body = (await res.json()) as Partial<AssistantReply> & { error?: string };
       const replyText = body.reply ?? body.error ?? "Sorry, please try asking again.";
+      const actionList = body.actions ?? (body.action ? [body.action] : []);
       setMessages((prev) => [
         ...prev,
         ...(!optimisticUserText
@@ -292,12 +323,15 @@ export function AiTwinAssistant({ name, avatarUrl, enabled, waitForWelcome = fal
               },
             ]
           : []),
-        { id: `a-${Date.now() + 1}`, role: "assistant", text: replyText, action: body.action },
+        {
+          id: `a-${Date.now() + 1}`,
+          role: "assistant",
+          text: replyText,
+          actions: actionList,
+        },
       ]);
       if (speakAfter) speakText(replyText);
-      if (body.action && body.action.type !== "external") {
-        runAction(body.action);
-      }
+      actionList.forEach((act) => runAction(act, false));
     } catch {
       setMessages((prev) => [
         ...prev,
@@ -305,6 +339,22 @@ export function AiTwinAssistant({ name, avatarUrl, enabled, waitForWelcome = fal
       ]);
     } finally {
       setThinking(false);
+    }
+  };
+
+  const analyzeJobDescription = async (jdText: string) => {
+    setJdLoading(true);
+    try {
+      const res = await fetch("/api/assistant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jdText }),
+      });
+      const body = (await res.json()) as Partial<AssistantReply>;
+      if (body.jdMatch) setJdResult(body.jdMatch);
+      if (body.reply) setJdSummary(body.reply);
+    } finally {
+      setJdLoading(false);
     }
   };
 
@@ -551,7 +601,7 @@ export function AiTwinAssistant({ name, avatarUrl, enabled, waitForWelcome = fal
         : "Tap to Speak";
   const openLeft = typeof window !== "undefined" && pos.x > window.innerWidth / 2;
   const openUp = typeof window !== "undefined" && pos.y > window.innerHeight / 2;
-  const statusLabel = listening ? "Listening..." : speaking ? "Speaking..." : thinking ? "Thinking..." : "AI Twin Online";
+  const statusLabel = listening ? "Listening..." : speaking ? "Speaking..." : thinking ? "Thinking..." : "Portfolio Agent Online";
 
   return (
     <div className="fixed z-50 select-none" style={{ left: pos.x, top: pos.y }}>
@@ -600,21 +650,42 @@ export function AiTwinAssistant({ name, avatarUrl, enabled, waitForWelcome = fal
           </div>
 
           <div className="border-b border-border px-3 py-2">
-            <Tabs value={mode} onValueChange={(v) => setMode(v as "text" | "voice")}>
-              <TabsList className="grid w-full grid-cols-2 bg-background/70">
-                <TabsTrigger value="text" className="gap-1.5 text-xs">
+            <Tabs value={mode} onValueChange={(v) => setMode(v as "text" | "voice" | "jd")}>
+              <TabsList className="grid w-full grid-cols-3 bg-background/70">
+                <TabsTrigger value="text" className="gap-1 text-xs">
                   <MessageSquare className="h-3.5 w-3.5" />
-                  Text Chat
+                  Chat
                 </TabsTrigger>
-                <TabsTrigger value="voice" className="gap-1.5 text-xs">
+                <TabsTrigger value="voice" className="gap-1 text-xs">
                   <Mic className="h-3.5 w-3.5" />
-                  Voice Control
+                  Voice
+                </TabsTrigger>
+                <TabsTrigger value="jd" className="gap-1 text-xs">
+                  <Briefcase className="h-3.5 w-3.5" />
+                  JD Fit
                 </TabsTrigger>
               </TabsList>
             </Tabs>
           </div>
 
-          {mode === "voice" ? (
+          {mode === "jd" ? (
+            <div className="max-h-96 overflow-y-auto">
+              <JdMatchPanel
+                loading={jdLoading}
+                result={jdResult}
+                summaryText={jdSummary}
+                onAnalyze={(jdText) => void analyzeJobDescription(jdText)}
+                onInspectProject={(projectId) =>
+                  runAction({ type: "filter_projects", openProjectId: projectId, label: "Inspect" })
+                }
+                onBookCallback={(roleSummary) => {
+                  setCallbackNote(roleSummary);
+                  setShowCallback(true);
+                  setMode("text");
+                }}
+              />
+            </div>
+          ) : mode === "voice" ? (
             <div className="flex flex-col items-center gap-4 px-4 py-6 text-center">
               <div className="relative flex h-28 w-28 items-center justify-center">
                 {(listening || speaking) && (
@@ -690,20 +761,35 @@ export function AiTwinAssistant({ name, avatarUrl, enabled, waitForWelcome = fal
                     >
                       {m.text}
                     </div>
-                    {m.action && (
-                      <Button
-                        type="button"
-                        size="xs"
-                        variant="outline"
-                        onClick={() => runAction(m.action)}
-                        className="text-[11px]"
-                      >
-                        {m.action.label}
-                        <ArrowUpRight className="ml-1 h-3 w-3" />
-                      </Button>
+                    {m.actions && m.actions.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {m.actions.map((act, idx) => (
+                          <Button
+                            key={`${m.id}-${idx}`}
+                            type="button"
+                            size="xs"
+                            variant="outline"
+                            onClick={() => runAction(act, true)}
+                            className="text-[11px]"
+                          >
+                            {act.label}
+                            <ArrowUpRight className="ml-1 h-3 w-3" />
+                          </Button>
+                        ))}
+                      </div>
                     )}
                   </div>
                 ))}
+                {showCallback && (
+                  <QuickCallbackCard
+                    recipientName={name}
+                    initialNote={callbackNote}
+                    onClose={() => {
+                      setShowCallback(false);
+                      setCallbackNote("");
+                    }}
+                  />
+                )}
                 {thinking && (
                   <div className="flex items-start">
                     <div className="flex items-center gap-1 rounded-2xl border border-border bg-background/80 px-3.5 py-2.5">
@@ -716,16 +802,23 @@ export function AiTwinAssistant({ name, avatarUrl, enabled, waitForWelcome = fal
                 <div ref={endRef} />
               </div>
 
-              <div className="flex flex-wrap gap-1.5 border-t border-border px-3 py-2">
+              <div className="flex flex-wrap items-center gap-1.5 border-t border-border px-3 py-2">
                 {QUICK_PROMPTS.map((prompt) => (
                   <Button
                     key={prompt}
                     type="button"
                     variant="secondary"
                     size="xs"
-                    onClick={() => void askAssistant(prompt, voiceEnabled)}
+                    onClick={() => {
+                      if (prompt === "Book Quick Callback") {
+                        setShowCallback((v) => !v);
+                      } else {
+                        void askAssistant(prompt, voiceEnabled);
+                      }
+                    }}
                     className="h-6 text-[10px] hover:text-primary"
                   >
+                    {prompt === "Book Quick Callback" && <CalendarClock className="mr-1 h-3 w-3 text-primary" />}
                     {prompt}
                   </Button>
                 ))}

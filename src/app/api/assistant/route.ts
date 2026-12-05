@@ -1,7 +1,7 @@
 import { after, connection, NextResponse } from "next/server";
 import { z } from "zod";
 import { addAiLog } from "@/lib/ai-logs-store";
-import { answerAsVikash, answerAudioAsVikash } from "@/lib/assistant-engine";
+import { answerAsVikash, answerAudioAsVikash, evaluateJdMatch } from "@/lib/assistant-engine";
 import { readPortfolio } from "@/lib/portfolio-store";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
@@ -26,6 +26,10 @@ const requestSchema = z.union([
     audioMimeType: z.string().regex(/^audio\/(webm|mp4|mpeg|ogg|wav|aac)/i),
     history: historySchema,
   }),
+  z.object({
+    jdText: z.string().trim().min(10).max(4000),
+    history: historySchema,
+  }),
 ]);
 
 export async function POST(request: Request) {
@@ -43,19 +47,26 @@ export async function POST(request: Request) {
     const body = await request.json();
     const parsed = requestSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: "Please enter a question or record a short voice clip." }, { status: 400 });
+      return NextResponse.json({ error: "Please enter a question, JD, or short voice clip." }, { status: 400 });
     }
     const portfolio = await readPortfolio();
     const payload = parsed.data;
     const history = payload.history ?? [];
+
     const result =
       "audioBase64" in payload
         ? await answerAudioAsVikash(payload.audioBase64, payload.audioMimeType, portfolio, history)
-        : await answerAsVikash(payload.message, portfolio, history);
+        : "jdText" in payload
+          ? await evaluateJdMatch(payload.jdText, portfolio)
+          : await answerAsVikash(payload.message, portfolio, history);
 
     const loggedQuestion =
-      "audioBase64" in payload ? result.transcript?.trim() || "(Voice audio message)" : payload.message;
-    const inputMode = "audioBase64" in payload ? "voice" : (payload.inputMode ?? "text");
+      "audioBase64" in payload
+        ? result.transcript?.trim() || "(Voice audio message)"
+        : "jdText" in payload
+          ? `JD Match: ${payload.jdText.slice(0, 260)}`
+          : payload.message;
+    const inputMode = "audioBase64" in payload ? "voice" : "text";
 
     after(async () => {
       try {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import { ExternalLink, FolderGit2, Search, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -22,6 +22,21 @@ export function ProjectsSection({ projects }: { projects: ProjectItem[] }) {
   const [category, setCategory] = useState("All");
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<ProjectItem | null>(null);
+
+  useEffect(() => {
+    const onAgentProjects = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ category?: string; query?: string; openProjectId?: string }>).detail;
+      if (!detail) return;
+      if (detail.category !== undefined) setCategory(detail.category || "All");
+      if (detail.query !== undefined) setQuery(detail.query);
+      if (detail.openProjectId) {
+        const hit = projects.find((p) => p.id === detail.openProjectId);
+        if (hit) setSelected(hit);
+      }
+    };
+    window.addEventListener("portfolio:agent-projects", onAgentProjects);
+    return () => window.removeEventListener("portfolio:agent-projects", onAgentProjects);
+  }, [projects]);
 
   const categories = useMemo(
     () => ["All", ...Array.from(new Set(projects.map((p) => p.category)))],

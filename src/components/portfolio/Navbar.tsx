@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { FileDown } from "lucide-react";
+import { FileDown, QrCode } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { PortfolioData } from "@/lib/portfolio-schema";
 
@@ -15,6 +15,7 @@ export function Navbar({ data }: { data: PortfolioData }) {
   const links = [
     { show: sections.showProjects, href: "#projects", label: "Projects" },
     { show: sections.showSkills, href: "#skills", label: "Skills" },
+    { show: Boolean(profile.github) && (sections.showGitHubStats ?? true), href: "#github", label: "GitHub" },
     { show: sections.showAbout || sections.showAchievements, href: "#about", label: "Experience" },
     { show: sections.showContact, href: "#contact", label: "Contact" },
   ].filter((item) => item.show);
@@ -50,6 +51,12 @@ export function Navbar({ data }: { data: PortfolioData }) {
           ))}
         </nav>
         <div className="flex items-center gap-2">
+          <Button asChild variant="outline" size="sm" title="Digital Visiting Card & QR">
+            <Link href="/card">
+              <QrCode className="mr-1.5 h-3.5 w-3.5 text-primary" />
+              <span className="hidden sm:inline">Card</span>
+            </Link>
+          </Button>
           <Button asChild size="sm">
             <Link href="/resume">
               <FileDown className="mr-1.5 h-3.5 w-3.5" />

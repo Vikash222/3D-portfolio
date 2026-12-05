@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Briefcase, FileDown, FolderGit2, Globe, SlidersHorizontal } from "lucide-react";
+import { Briefcase, FileDown, FolderGit2, Globe, QrCode, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -37,6 +37,12 @@ export function ContactFooter({ data }: { data: PortfolioData }) {
                     <Link href="/resume">
                       <FileDown className="mr-1.5 h-3.5 w-3.5" />
                       Synced Resume
+                    </Link>
+                  </Button>
+                  <Button asChild variant="outline" size="sm">
+                    <Link href="/card">
+                      <QrCode className="mr-1.5 h-3.5 w-3.5 text-primary" />
+                      QR Card
                     </Link>
                   </Button>
                   {profile.resumeUrl && <ResumePdfButton href={profile.resumeUrl} />}

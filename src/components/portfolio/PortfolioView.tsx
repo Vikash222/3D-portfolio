@@ -4,6 +4,7 @@ import { AboutAchievementsSection } from "./AboutAchievementsSection";
 import { AiTwinAssistant } from "./AiTwinAssistant";
 import { AnalyticsTracker } from "./AnalyticsTracker";
 import { ContactFooter } from "./ContactFooter";
+import { GitHubStatsSection } from "./GitHubStatsSection";
 import { HeroSection } from "./HeroSection";
 import { Navbar } from "./Navbar";
 import { PortfolioThemeWrapper } from "./PortfolioThemeWrapper";
@@ -65,6 +66,7 @@ export function PortfolioView({ data }: { data: PortfolioData }) {
         <HeroSection data={data} />
         {data.sections.showProjects && <ProjectsSection projects={data.projects} />}
         {data.sections.showSkills && <SkillsSection skills={data.skills} />}
+        {data.profile.github && (data.sections.showGitHubStats ?? true) && <GitHubStatsSection />}
         <AboutAchievementsSection data={data} />
       </main>
       <ContactFooter data={data} />
