@@ -44,8 +44,8 @@ export async function POST(request: Request) {
   }
   const result = await dispatchInboxAlert(
     {
-      id: `test-${Date.now()}`,
-      senderName: "Portfolio CMS Test",
+      id: `verify-${Date.now()}`,
+      senderName: "Portfolio Alert Check",
       senderEmail: "noreply@mrvikash.in",
       subject: "Instant Inbox Email Alert Verification",
       message: "Your portfolio email alerts are working properly!",

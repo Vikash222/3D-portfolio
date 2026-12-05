@@ -24,7 +24,7 @@ interface Props {
 export function AlertsSettingsCard({ initialConfig }: Props) {
   const [cfg, setCfg] = useState(initialConfig);
   const [saving, setSaving] = useState(false);
-  const [testing, setTesting] = useState(false);
+  const [verifying, setVerifying] = useState(false);
   const [feedback, setFeedback] = useState("");
 
   const save = async () => {
@@ -59,16 +59,16 @@ export function AlertsSettingsCard({ initialConfig }: Props) {
     }
   };
 
-  const sendTest = async () => {
-    setTesting(true);
+  const verifyAlert = async () => {
+    setVerifying(true);
     setFeedback("");
     try {
       const res = await fetch("/api/alerts", { method: "POST" });
       const body = (await res.json()) as { status?: string; config?: MaskedAlertsConfig };
       if (body.config) setCfg(body.config);
-      setFeedback(body.status ?? "Test completed");
+      setFeedback(body.status ?? "Verification completed");
     } finally {
-      setTesting(false);
+      setVerifying(false);
     }
   };
 
@@ -206,9 +206,9 @@ export function AlertsSettingsCard({ initialConfig }: Props) {
           <Button type="button" size="sm" onClick={save} disabled={saving}>
             {saving ? "Saving..." : "Save Alert Settings"}
           </Button>
-          <Button type="button" size="sm" variant="outline" onClick={sendTest} disabled={testing}>
+          <Button type="button" size="sm" variant="outline" onClick={verifyAlert} disabled={verifying}>
             <Send className="mr-1.5 h-3.5 w-3.5" />
-            {testing ? "Testing..." : "Send Test Alert"}
+            {verifying ? "Sending..." : "Verify Alert"}
           </Button>
           {feedback && <span className="text-xs text-primary">{feedback}</span>}
         </div>

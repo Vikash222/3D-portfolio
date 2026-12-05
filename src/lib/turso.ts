@@ -52,6 +52,15 @@ export async function ensureTursoSchema(client: Client): Promise<void> {
         count INTEGER NOT NULL,
         reset_at INTEGER NOT NULL
       )`,
+      `CREATE TABLE IF NOT EXISTS ai_chat_logs (
+        id TEXT PRIMARY KEY,
+        question TEXT NOT NULL,
+        reply TEXT NOT NULL,
+        input_mode TEXT NOT NULL DEFAULT 'text',
+        engine TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      )`,
+      `CREATE INDEX IF NOT EXISTS idx_ai_logs_created_at ON ai_chat_logs (created_at DESC)`,
     ],
     "write",
   );

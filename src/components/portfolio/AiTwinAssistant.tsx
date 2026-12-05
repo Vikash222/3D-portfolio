@@ -260,6 +260,7 @@ export function AiTwinAssistant({ name, avatarUrl, enabled, waitForWelcome = fal
     payload: { message: string } | { audioBase64: string; audioMimeType: string },
     speakAfter: boolean,
     optimisticUserText?: string,
+    inputMode: "text" | "voice" = "text",
   ) => {
     if (thinking) return;
     const historyPayload = messages.slice(-6).map((m) => ({ role: m.role, text: m.text }));
@@ -272,7 +273,11 @@ export function AiTwinAssistant({ name, avatarUrl, enabled, waitForWelcome = fal
       const res = await fetch("/api/assistant", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...payload, history: historyPayload }),
+        body: JSON.stringify({
+          ...payload,
+          ...("message" in payload ? { inputMode } : {}),
+          history: historyPayload,
+        }),
       });
       const body = (await res.json()) as Partial<AssistantReply> & { error?: string };
       const replyText = body.reply ?? body.error ?? "Sorry, please try asking again.";
@@ -303,10 +308,10 @@ export function AiTwinAssistant({ name, avatarUrl, enabled, waitForWelcome = fal
     }
   };
 
-  const askAssistant = (rawText: string, speakAfter: boolean) => {
+  const askAssistant = (rawText: string, speakAfter: boolean, inputMode: "text" | "voice" = "text") => {
     const question = rawText.trim();
     if (!question) return Promise.resolve();
-    return sendAssistantRequest({ message: question }, speakAfter, question);
+    return sendAssistantRequest({ message: question }, speakAfter, question, inputMode);
   };
 
   const startMediaRecorder = (stream: MediaStream) => {
@@ -406,7 +411,7 @@ export function AiTwinAssistant({ name, avatarUrl, enabled, waitForWelcome = fal
       if (!hadError && latestTranscript) {
         setTranscript("");
         setVoiceStatus("");
-        void askAssistant(latestTranscript, voiceEnabled);
+        void askAssistant(latestTranscript, voiceEnabled, "voice");
       }
     };
 

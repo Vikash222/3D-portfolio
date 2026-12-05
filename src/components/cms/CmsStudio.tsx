@@ -14,10 +14,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import type { AiChatLog } from "@/lib/ai-logs-store";
 import type { MaskedAlertsConfig } from "@/lib/alerts-store";
 import type { AnalyticsData } from "@/lib/analytics-store";
 import type { InboxMessage } from "@/lib/messages-store";
 import { portfolioSchema, type PortfolioData } from "@/lib/portfolio-schema";
+import { AiLogsPanel } from "./AiLogsPanel";
 import { AnalyticsSummaryCard } from "./AnalyticsSummaryCard";
 import { CmsLogin } from "./CmsLogin";
 import { InboxPanel } from "./InboxPanel";
@@ -32,6 +34,7 @@ interface CmsStudioProps {
   initialAuthed: boolean;
   initialData: PortfolioData | null;
   initialMessages: InboxMessage[];
+  initialAiLogs: AiChatLog[];
   initialAnalytics: AnalyticsData;
   initialAlerts: MaskedAlertsConfig;
 }
@@ -40,12 +43,14 @@ export function CmsStudio({
   initialAuthed,
   initialData,
   initialMessages,
+  initialAiLogs,
   initialAnalytics,
   initialAlerts,
 }: CmsStudioProps) {
   const [authed, setAuthed] = useState(initialAuthed);
   const [data, setData] = useState<PortfolioData | null>(initialData);
   const [messages, setMessages] = useState<InboxMessage[]>(initialMessages);
+  const [aiLogs, setAiLogs] = useState<AiChatLog[]>(initialAiLogs);
   const [analytics, setAnalytics] = useState<AnalyticsData>(initialAnalytics);
   const [alertsConfig, setAlertsConfig] = useState<MaskedAlertsConfig>(initialAlerts);
   const [dirty, setDirty] = useState(false);
@@ -54,9 +59,10 @@ export function CmsStudio({
   const [resetOpen, setResetOpen] = useState(false);
 
   const loadPortfolio = async () => {
-    const [dataRes, msgRes, anRes, alRes] = await Promise.all([
+    const [dataRes, msgRes, logRes, anRes, alRes] = await Promise.all([
       fetch("/api/portfolio", { cache: "no-store" }),
       fetch("/api/messages", { cache: "no-store" }),
+      fetch("/api/ai-logs", { cache: "no-store" }),
       fetch("/api/analytics", { cache: "no-store" }),
       fetch("/api/alerts", { cache: "no-store" }),
     ]);
@@ -65,6 +71,10 @@ export function CmsStudio({
       if (msgRes.ok) {
         const msgJson = (await msgRes.json()) as { messages: InboxMessage[] };
         setMessages(msgJson.messages);
+      }
+      if (logRes.ok) {
+        const logJson = (await logRes.json()) as { logs: AiChatLog[] };
+        setAiLogs(logJson.logs);
       }
       if (anRes.ok) setAnalytics((await anRes.json()) as AnalyticsData);
       if (alRes.ok) {
@@ -156,6 +166,7 @@ export function CmsStudio({
     setAuthed(false);
     setData(null);
     setMessages([]);
+    setAiLogs([]);
   };
 
   if (!authed) return <CmsLogin onSuccess={() => void loadPortfolio()} />;
@@ -235,6 +246,7 @@ export function CmsStudio({
             <TabsTrigger value="inbox">
               Inbox ({messages.filter((m) => !m.read).length > 0 ? `${messages.filter((m) => !m.read).length} new` : messages.length})
             </TabsTrigger>
+            <TabsTrigger value="ai-logs">AI Questions ({aiLogs.length})</TabsTrigger>
           </TabsList>
 
           <TabsContent value="profile">
@@ -257,6 +269,9 @@ export function CmsStudio({
           </TabsContent>
           <TabsContent value="inbox">
             <InboxPanel messages={messages} alertsConfig={alertsConfig} onChange={setMessages} />
+          </TabsContent>
+          <TabsContent value="ai-logs">
+            <AiLogsPanel logs={aiLogs} onChange={setAiLogs} />
           </TabsContent>
         </Tabs>
       </main>

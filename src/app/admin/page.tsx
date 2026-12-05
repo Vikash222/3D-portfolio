@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 import { CmsStudio } from "@/components/cms/CmsStudio";
+import { readAiLogs } from "@/lib/ai-logs-store";
 import { DEFAULT_ALERTS_CONFIG, maskAlertsConfig, readAlertsConfig } from "@/lib/alerts-store";
 import { EMPTY_ANALYTICS, readAnalytics } from "@/lib/analytics-store";
 import { isCmsAuthenticated } from "@/lib/auth";
@@ -22,14 +23,16 @@ async function DynamicAdmin() {
         initialAuthed={false}
         initialData={null}
         initialMessages={[]}
+        initialAiLogs={[]}
         initialAnalytics={EMPTY_ANALYTICS}
         initialAlerts={maskAlertsConfig(DEFAULT_ALERTS_CONFIG)}
       />
     );
   }
-  const [data, messages, analytics, alerts] = await Promise.all([
+  const [data, messages, aiLogs, analytics, alerts] = await Promise.all([
     readPortfolio(),
     readMessages(),
+    readAiLogs(),
     readAnalytics(),
     readAlertsConfig(),
   ]);
@@ -38,6 +41,7 @@ async function DynamicAdmin() {
       initialAuthed={true}
       initialData={data}
       initialMessages={messages}
+      initialAiLogs={aiLogs}
       initialAnalytics={analytics}
       initialAlerts={maskAlertsConfig(alerts)}
     />

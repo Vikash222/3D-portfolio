@@ -1,5 +1,6 @@
-import { connection, NextResponse } from "next/server";
+import { after, connection, NextResponse } from "next/server";
 import { z } from "zod";
+import { addAiLog } from "@/lib/ai-logs-store";
 import { answerAsVikash, answerAudioAsVikash } from "@/lib/assistant-engine";
 import { readPortfolio } from "@/lib/portfolio-store";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
@@ -17,6 +18,7 @@ const historySchema = z
 const requestSchema = z.union([
   z.object({
     message: z.string().trim().min(1).max(500),
+    inputMode: z.enum(["text", "voice"]).optional(),
     history: historySchema,
   }),
   z.object({
@@ -44,15 +46,30 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Please enter a question or record a short voice clip." }, { status: 400 });
     }
     const portfolio = await readPortfolio();
+    const payload = parsed.data;
+    const history = payload.history ?? [];
     const result =
-      "audioBase64" in parsed.data
-        ? await answerAudioAsVikash(
-            parsed.data.audioBase64,
-            parsed.data.audioMimeType,
-            portfolio,
-            parsed.data.history ?? [],
-          )
-        : await answerAsVikash(parsed.data.message, portfolio, parsed.data.history ?? []);
+      "audioBase64" in payload
+        ? await answerAudioAsVikash(payload.audioBase64, payload.audioMimeType, portfolio, history)
+        : await answerAsVikash(payload.message, portfolio, history);
+
+    const loggedQuestion =
+      "audioBase64" in payload ? result.transcript?.trim() || "(Voice audio message)" : payload.message;
+    const inputMode = "audioBase64" in payload ? "voice" : (payload.inputMode ?? "text");
+
+    after(async () => {
+      try {
+        await addAiLog({
+          question: loggedQuestion,
+          reply: result.reply,
+          inputMode,
+          engine: result.engine,
+        });
+      } catch {
+        // Never fail chat responses if logging fails
+      }
+    });
+
     return NextResponse.json(result);
   } catch {
     return NextResponse.json({ error: "Assistant unavailable" }, { status: 400 });
