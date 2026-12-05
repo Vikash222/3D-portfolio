@@ -101,6 +101,7 @@ export const portfolioSchema = z.object({
     showEducation: z.boolean(),
     showAchievements: z.boolean(),
     showContact: z.boolean(),
+    showWelcomeLoader: z.boolean().optional().default(true),
   }),
   metrics: z.array(metricSchema),
   projects: z.array(projectSchema),

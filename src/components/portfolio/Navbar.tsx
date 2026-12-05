@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { FileDown, SlidersHorizontal } from "lucide-react";
+import { FileDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { PortfolioData } from "@/lib/portfolio-schema";
 
@@ -50,16 +50,10 @@ export function Navbar({ data }: { data: PortfolioData }) {
           ))}
         </nav>
         <div className="flex items-center gap-2">
-          <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex">
+          <Button asChild size="sm">
             <Link href="/resume">
               <FileDown className="mr-1.5 h-3.5 w-3.5" />
               Resume
-            </Link>
-          </Button>
-          <Button asChild size="sm">
-            <Link href="/admin">
-              <SlidersHorizontal className="mr-1.5 h-3.5 w-3.5" />
-              CMS Admin
             </Link>
           </Button>
         </div>

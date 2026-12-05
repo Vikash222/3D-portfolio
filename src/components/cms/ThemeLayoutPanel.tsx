@@ -30,6 +30,7 @@ const SECTION_LABELS: Array<[keyof PortfolioData["sections"], string]> = [
   ["showEducation", "Education Card"],
   ["showAchievements", "Training, Leadership & Honors"],
   ["showContact", "Contact Spotlight Card"],
+  ["showWelcomeLoader", "5.5s Multilingual Welcome Intro Loader"],
 ];
 
 export function ThemeLayoutPanel({ data, onChange }: Props) {

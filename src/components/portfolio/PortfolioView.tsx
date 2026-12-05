@@ -7,11 +7,16 @@ import { Navbar } from "./Navbar";
 import { PortfolioThemeWrapper } from "./PortfolioThemeWrapper";
 import { ProjectsSection } from "./ProjectsSection";
 import { SkillsSection } from "./SkillsSection";
+import { WelcomeLoader } from "./WelcomeLoader";
 
 export function PortfolioView({ data }: { data: PortfolioData }) {
   return (
     <PortfolioThemeWrapper theme={data.theme}>
       <AnalyticsTracker />
+      <WelcomeLoader
+        brandName={data.profile.name}
+        enabled={data.sections.showWelcomeLoader}
+      />
       <Navbar data={data} />
       <main>
         <HeroSection data={data} />
