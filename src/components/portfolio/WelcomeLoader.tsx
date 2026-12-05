@@ -52,6 +52,17 @@ export function WelcomeLoader({
     };
   }, [index, enabled, loop, done]);
 
+  useEffect(() => {
+    if (loop) return;
+    const win = window as Window & { __vkWelcomeDone?: boolean };
+    if (done) {
+      win.__vkWelcomeDone = true;
+      window.dispatchEvent(new Event("portfolio:welcome-done"));
+    } else if (enabled) {
+      win.__vkWelcomeDone = false;
+    }
+  }, [done, enabled, loop]);
+
   if (done) return null;
 
   return (

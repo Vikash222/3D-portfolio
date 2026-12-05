@@ -33,7 +33,7 @@ import {
   verifyPassword,
   verifySessionToken,
 } from "../src/lib/auth";
-import { generateGroundedReply } from "../src/lib/assistant-engine";
+import { answerAudioAsVikash, generateGroundedReply } from "../src/lib/assistant-engine";
 import {
   clearPasswordResetOtp,
   createPasswordResetOtp,
@@ -369,4 +369,26 @@ test("grounded AI assistant answers project, skill, contact, and voice nav queri
 
   const hire = generateGroundedReply("Are you open for internships?", DEFAULT_PORTFOLIO);
   assert.equal(hire.action?.target, "#contact");
+
+  const hinglish = generateGroundedReply("Hostel Kavach ke baare me batao", DEFAULT_PORTFOLIO);
+  assert.match(hinglish.reply, /Hostel Kavach/i);
+  assert.match(hinglish.reply, /maine|mera/i);
+
+  const smallTalk = generateGroundedReply("kaise ho tum ??", DEFAULT_PORTFOLIO);
+  assert.match(smallTalk.reply, /badhiya/i);
+});
+
+test("microphone policy allows self origin and audio fallback handles missing API key", async () => {
+  const nextConfigText = await fs.readFile(path.join(process.cwd(), "next.config.ts"), "utf8");
+  assert.match(nextConfigText, /microphone=\(self\)/);
+
+  const prevKey = process.env.GEMINI_API_KEY;
+  delete process.env.GEMINI_API_KEY;
+  try {
+    const res = await answerAudioAsVikash("AAAA", "audio/webm;codecs=opus", DEFAULT_PORTFOLIO);
+    assert.equal(res.engine, "portfolio-ai");
+    assert.match(res.reply, /GEMINI_API_KEY|speech/i);
+  } finally {
+    if (prevKey !== undefined) process.env.GEMINI_API_KEY = prevKey;
+  }
 });

@@ -72,6 +72,7 @@ export function PortfolioView({ data }: { data: PortfolioData }) {
         name={data.profile.name}
         avatarUrl={data.profile.logoUrl || data.profile.heroPortrait}
         enabled={data.sections.showAiAssistant}
+        waitForWelcome={data.sections.showWelcomeLoader}
       />
     </PortfolioThemeWrapper>
   );

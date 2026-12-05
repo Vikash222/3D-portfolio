@@ -140,14 +140,14 @@ export function ContactForm({ email, recipientName }: { email: string; recipient
             rows={3}
             value={message}
             onChange={(e) => setMessage(e.target.value)}
-            placeholder="Write your message here — delivered straight to the CMS Inbox."
+            placeholder="Write your message here."
             required
           />
         </div>
         {error && <p className="text-xs text-destructive">{error}</p>}
         {sent && (
           <p className="text-xs font-medium text-emerald-400">
-            Message sent! Delivered directly to {recipientName}&apos;s CMS Inbox.
+            Message sent! Delivered directly to {recipientName}&apos;s Inbox.
           </p>
         )}
         <Button type="submit" className="w-full sm:w-auto" disabled={sending}>

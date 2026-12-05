@@ -46,26 +46,51 @@ interface SpeechRecognitionLike {
   interimResults: boolean;
   continuous: boolean;
   onresult: ((event: SpeechRecognitionEventLike) => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((event: { error?: string }) => void) | null;
   onend: (() => void) | null;
   start: () => void;
   stop: () => void;
 }
 
 type SpeechCtor = new () => SpeechRecognitionLike;
+type MicPermissionState = "unknown" | "prompt" | "granted" | "denied";
+
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const result = typeof reader.result === "string" ? reader.result : "";
+      const comma = result.indexOf(",");
+      resolve(comma >= 0 ? result.slice(comma + 1) : "");
+    };
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
 
 interface Props {
   name: string;
   avatarUrl: string;
   enabled: boolean;
+  waitForWelcome?: boolean;
 }
 
 const QUICK_PROMPTS = [
-  "Tell me about Hostel Kavach",
-  "What is your tech stack?",
-  "Are you open for internships?",
+  "Hey Vikash, introduce yourself",
+  "Hostel Kavach ke baare me batao",
+  "What's your tech stack?",
   "Open resume",
 ];
+
+function cleanTextForSpeech(text: string): string {
+  return text
+    .replace(/AI\/ML/gi, "AI and ML")
+    .replace(/C\+\+/g, "C plus plus")
+    .replace(/https?:\/\//gi, "")
+    .replace(/\s*\|\s*/g, ", ")
+    .replace(/[*_`#]/g, "")
+    .trim();
+}
 
 const FAB_SIZE = 68;
 const EDGE_GAP = 16;
@@ -78,15 +103,20 @@ function clampPos(x: number, y: number) {
   };
 }
 
-export function AiTwinAssistant({ name, avatarUrl, enabled }: Props) {
+export function AiTwinAssistant({ name, avatarUrl, enabled, waitForWelcome = false }: Props) {
   const router = useRouter();
+  const [welcomeDone, setWelcomeDone] = useState(!waitForWelcome);
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<"text" | "voice">("text");
   const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const [micPermission, setMicPermission] = useState<MicPermissionState>("unknown");
+  const [requestingMic, setRequestingMic] = useState(false);
   const [listening, setListening] = useState(false);
+  const [recordingClip, setRecordingClip] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [thinking, setThinking] = useState(false);
   const [transcript, setTranscript] = useState("");
+  const [voiceStatus, setVoiceStatus] = useState("");
   const [input, setInput] = useState("");
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const [messages, setMessages] = useState<ChatEntry[]>([
@@ -106,7 +136,36 @@ export function AiTwinAssistant({ name, avatarUrl, enabled }: Props) {
     moved: boolean;
   }>({ active: false, startX: 0, startY: 0, originX: 0, originY: 0, moved: false });
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const recordTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const speechBlockedRef = useRef(false);
   const endRef = useRef<HTMLDivElement | null>(null);
+
+  const releaseAudioStream = () => {
+    if (recordTimerRef.current) {
+      clearTimeout(recordTimerRef.current);
+      recordTimerRef.current = null;
+    }
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+  };
+
+  useEffect(() => {
+    if (!enabled || welcomeDone) return;
+    const win = window as Window & { __vkWelcomeDone?: boolean };
+    const markReady = () => setWelcomeDone(true);
+    if (win.__vkWelcomeDone) {
+      const immediate = setTimeout(markReady, 0);
+      return () => clearTimeout(immediate);
+    }
+    window.addEventListener("portfolio:welcome-done", markReady);
+    const fallback = setTimeout(markReady, 6500);
+    return () => {
+      window.removeEventListener("portfolio:welcome-done", markReady);
+      clearTimeout(fallback);
+    };
+  }, [enabled, welcomeDone]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -115,10 +174,37 @@ export function AiTwinAssistant({ name, avatarUrl, enabled }: Props) {
     const timer = setTimeout(init, 0);
     const onResize = () => setPos((prev) => (prev ? clampPos(prev.x, prev.y) : prev));
     window.addEventListener("resize", onResize);
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.getVoices();
+    }
+
+    let permStatus: PermissionStatus | null = null;
+    const syncPermission = () => {
+      if (permStatus) setMicPermission(permStatus.state as MicPermissionState);
+    };
+    navigator.permissions
+      ?.query({ name: "microphone" as PermissionName })
+      .then((status) => {
+        permStatus = status;
+        setMicPermission(status.state as MicPermissionState);
+        status.addEventListener("change", syncPermission);
+      })
+      .catch(() => {});
+
     return () => {
       clearTimeout(timer);
       window.removeEventListener("resize", onResize);
+      permStatus?.removeEventListener("change", syncPermission);
       recognitionRef.current?.stop();
+      if (recorderRef.current && recorderRef.current.state !== "inactive") {
+        recorderRef.current.stop();
+      }
+      if (recordTimerRef.current) {
+        clearTimeout(recordTimerRef.current);
+        recordTimerRef.current = null;
+      }
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
       if (typeof window !== "undefined" && "speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
@@ -129,7 +215,7 @@ export function AiTwinAssistant({ name, avatarUrl, enabled }: Props) {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, open]);
 
-  if (!enabled || !pos) return null;
+  if (!enabled || !welcomeDone || !pos) return null;
 
   const stopSpeaking = () => {
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
@@ -141,10 +227,11 @@ export function AiTwinAssistant({ name, avatarUrl, enabled }: Props) {
   const speakText = (text: string) => {
     if (!voiceEnabled || typeof window === "undefined" || !("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
+    const utter = new SpeechSynthesisUtterance(cleanTextForSpeech(text));
     const voices = window.speechSynthesis.getVoices();
     const preferred =
-      voices.find((v) => v.lang.startsWith("en-IN")) ??
+      voices.find((v) => /Rishi|Google India|en-IN/i.test(`${v.name} ${v.lang}`)) ??
+      voices.find((v) => /Daniel|Samantha|Google UK English Male|Natural/i.test(v.name)) ??
       voices.find((v) => v.lang.startsWith("en"));
     if (preferred) utter.voice = preferred;
     utter.rate = 1.02;
@@ -169,23 +256,38 @@ export function AiTwinAssistant({ name, avatarUrl, enabled }: Props) {
     }
   };
 
-  const askAssistant = async (rawText: string, speakAfter: boolean) => {
-    const question = rawText.trim();
-    if (!question || thinking) return;
-    setMessages((prev) => [...prev, { id: `u-${Date.now()}`, role: "user", text: question }]);
-    setInput("");
+  const sendAssistantRequest = async (
+    payload: { message: string } | { audioBase64: string; audioMimeType: string },
+    speakAfter: boolean,
+    optimisticUserText?: string,
+  ) => {
+    if (thinking) return;
+    const historyPayload = messages.slice(-6).map((m) => ({ role: m.role, text: m.text }));
+    if (optimisticUserText) {
+      setMessages((prev) => [...prev, { id: `u-${Date.now()}`, role: "user", text: optimisticUserText }]);
+      setInput("");
+    }
     setThinking(true);
     try {
       const res = await fetch("/api/assistant", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: question }),
+        body: JSON.stringify({ ...payload, history: historyPayload }),
       });
       const body = (await res.json()) as Partial<AssistantReply> & { error?: string };
       const replyText = body.reply ?? body.error ?? "Sorry, please try asking again.";
       setMessages((prev) => [
         ...prev,
-        { id: `a-${Date.now()}`, role: "assistant", text: replyText, action: body.action },
+        ...(!optimisticUserText
+          ? [
+              {
+                id: `u-${Date.now()}`,
+                role: "user" as const,
+                text: body.transcript ? `Voice: "${body.transcript}"` : "Voice message",
+              },
+            ]
+          : []),
+        { id: `a-${Date.now() + 1}`, role: "assistant", text: replyText, action: body.action },
       ]);
       if (speakAfter) speakText(replyText);
       if (body.action && body.action.type !== "external") {
@@ -201,58 +303,208 @@ export function AiTwinAssistant({ name, avatarUrl, enabled }: Props) {
     }
   };
 
-  const toggleVoiceListen = () => {
+  const askAssistant = (rawText: string, speakAfter: boolean) => {
+    const question = rawText.trim();
+    if (!question) return Promise.resolve();
+    return sendAssistantRequest({ message: question }, speakAfter, question);
+  };
+
+  const startMediaRecorder = (stream: MediaStream) => {
+    if (typeof MediaRecorder === "undefined") {
+      stream.getTracks().forEach((t) => t.stop());
+      setVoiceStatus("Voice recording is not supported in this browser. Please type in Text Chat.");
+      return;
+    }
+    const mimeType =
+      ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find((m) => MediaRecorder.isTypeSupported(m)) ?? "";
+    const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+    const chunks: Blob[] = [];
+    streamRef.current = stream;
+    recorderRef.current = recorder;
+
+    recorder.ondataavailable = (ev) => {
+      if (ev.data.size > 0) chunks.push(ev.data);
+    };
+    recorder.onerror = () => {
+      recorderRef.current = null;
+      releaseAudioStream();
+      setListening(false);
+      setRecordingClip(false);
+      setVoiceStatus("Recording failed. Please check your microphone and try again.");
+    };
+    recorder.onstop = async () => {
+      recorderRef.current = null;
+      releaseAudioStream();
+      setListening(false);
+      setRecordingClip(false);
+      const outMime = recorder.mimeType || mimeType || "audio/webm";
+      const blob = new Blob(chunks, { type: outMime });
+      if (blob.size < 400) {
+        setVoiceStatus("Didn't catch any audio. Click the mic and speak clearly.");
+        return;
+      }
+      setVoiceStatus("");
+      const base64 = await blobToBase64(blob);
+      if (base64) {
+        await sendAssistantRequest({ audioBase64: base64, audioMimeType: outMime }, voiceEnabled);
+      }
+    };
+
+    recorder.start(250);
+    setRecordingClip(true);
+    setListening(true);
+    setVoiceStatus("Recording voice... click the mic again when done.");
+    recordTimerRef.current = setTimeout(() => {
+      if (recorder.state !== "inactive") recorder.stop();
+    }, 25000);
+  };
+
+  const startSpeechRecognition = (Ctor: SpeechCtor) => {
+    const rec = new Ctor();
+    rec.lang = "en-IN";
+    rec.interimResults = true;
+    rec.continuous = false;
+    let latestTranscript = "";
+    let switchedFallback = false;
+    let hadError = false;
+
+    rec.onresult = (event) => {
+      const combined = Array.from(event.results)
+        .map((r) => r[0]?.transcript ?? "")
+        .join(" ")
+        .trim();
+      latestTranscript = combined;
+      setTranscript(combined);
+      setVoiceStatus("");
+    };
+    rec.onerror = (event) => {
+      const err = event?.error ?? "";
+      if (err === "network" || err === "service-not-allowed" || err === "audio-capture") {
+        speechBlockedRef.current = true;
+        switchedFallback = true;
+        setListening(false);
+        navigator.mediaDevices
+          ?.getUserMedia({ audio: true })
+          .then((fallbackStream) => startMediaRecorder(fallbackStream))
+          .catch(() => setVoiceStatus("Could not start voice recording. Try typing your message."));
+        return;
+      }
+      hadError = true;
+      setListening(false);
+      if (err === "not-allowed") {
+        setMicPermission("denied");
+        setVoiceStatus("Mic permission blocked. Click the lock icon in your address bar -> Microphone -> Allow.");
+      } else if (err === "no-speech") {
+        setVoiceStatus("Didn't catch any speech. Click the mic and speak closer.");
+      } else if (err !== "aborted") {
+        setVoiceStatus("Mic couldn't capture speech. Click the mic to try again.");
+      }
+    };
+    rec.onend = () => {
+      if (switchedFallback) return;
+      setListening(false);
+      if (!hadError && latestTranscript) {
+        setTranscript("");
+        setVoiceStatus("");
+        void askAssistant(latestTranscript, voiceEnabled);
+      }
+    };
+
+    try {
+      recognitionRef.current = rec;
+      setTranscript("");
+      setListening(true);
+      setVoiceStatus("Listening... speak now, then click mic to stop.");
+      rec.start();
+    } catch {
+      recognitionRef.current = null;
+      setListening(false);
+      navigator.mediaDevices
+        ?.getUserMedia({ audio: true })
+        .then((fallbackStream) => startMediaRecorder(fallbackStream))
+        .catch(() => setVoiceStatus("Could not start mic. Please click the mic button again."));
+    }
+  };
+
+  const toggleVoiceListen = async () => {
     if (listening) {
-      recognitionRef.current?.stop();
+      if (recorderRef.current && recorderRef.current.state !== "inactive") {
+        recorderRef.current.stop();
+      } else {
+        recognitionRef.current?.stop();
+      }
       setListening(false);
       return;
     }
+    if (thinking || requestingMic) return;
+
     stopSpeaking();
+    setVoiceStatus("");
+    setTranscript("");
+
+    if (!window.isSecureContext) {
+      setVoiceStatus("Voice mic requires HTTPS or localhost.");
+      return;
+    }
+
     const win = window as unknown as {
       SpeechRecognition?: SpeechCtor;
       webkitSpeechRecognition?: SpeechCtor;
     };
     const Ctor = win.SpeechRecognition ?? win.webkitSpeechRecognition;
-    if (!Ctor) {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `v-${Date.now()}`,
-          role: "assistant",
-          text: "Voice recognition is not supported in this browser. Please use Chrome/Edge or switch to Text mode.",
-        },
-      ]);
+
+    let stream: MediaStream | null = null;
+    if (navigator.mediaDevices?.getUserMedia) {
+      const priorPerm = micPermission;
+      setRequestingMic(true);
+      if (priorPerm !== "granted") {
+        setVoiceStatus("Please click Allow in the browser microphone popup...");
+      }
+      const startedAt = Date.now();
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (err) {
+        setRequestingMic(false);
+        const errName = err instanceof DOMException ? err.name : "";
+        if (errName === "NotAllowedError" || errName === "PermissionDeniedError") {
+          setMicPermission("denied");
+          setVoiceStatus(
+            "Mic permission blocked. Click the lock/tune icon in the browser bar -> Microphone -> Allow, then click mic again.",
+          );
+        } else if (errName === "NotFoundError" || errName === "DevicesNotFoundError") {
+          setVoiceStatus("No microphone found on this device.");
+        } else {
+          setVoiceStatus("Could not access microphone. Check your browser/system mic settings.");
+        }
+        return;
+      }
+      setRequestingMic(false);
+      const promptedUser =
+        priorPerm === "prompt" || priorPerm === "denied" || (priorPerm === "unknown" && Date.now() - startedAt > 250);
+      setMicPermission("granted");
+
+      if (promptedUser) {
+        stream.getTracks().forEach((t) => t.stop());
+        setVoiceStatus("Mic permission allowed! Now click the mic button to speak.");
+        return;
+      }
+    } else if (!Ctor) {
+      setVoiceStatus("Voice mic is not supported in this browser. Please type in Text Chat.");
       return;
     }
 
-    const rec = new Ctor();
-    rec.lang = "en-IN";
-    rec.interimResults = true;
-    rec.continuous = false;
-    let latestFinal = "";
+    if (Ctor && !speechBlockedRef.current) {
+      stream?.getTracks().forEach((t) => t.stop());
+      startSpeechRecognition(Ctor);
+      return;
+    }
 
-    rec.onresult = (event) => {
-      let combined = "";
-      for (let i = 0; i < event.results.length; i++) {
-        const res = event.results[i];
-        combined += res[0].transcript;
-        if (res.isFinal) latestFinal = combined.trim();
-      }
-      setTranscript(combined.trim());
-    };
-    rec.onerror = () => setListening(false);
-    rec.onend = () => {
-      setListening(false);
-      if (latestFinal) {
-        setTranscript("");
-        void askAssistant(latestFinal, true);
-      }
-    };
+    if (stream) {
+      startMediaRecorder(stream);
+      return;
+    }
 
-    recognitionRef.current = rec;
-    setTranscript("");
-    setListening(true);
-    rec.start();
+    setVoiceStatus("Voice mic is unavailable in this browser.");
   };
 
   const onPointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
@@ -283,6 +535,15 @@ export function AiTwinAssistant({ name, avatarUrl, enabled }: Props) {
     if (!wasMoved) setOpen((v) => !v);
   };
 
+  const voiceBtnLabel = requestingMic
+    ? "Allow in Popup..."
+    : listening
+      ? recordingClip
+        ? "Stop & Send"
+        : "Stop Listening"
+      : micPermission === "prompt" || micPermission === "denied"
+        ? "Allow Mic Access"
+        : "Tap to Speak";
   const openLeft = typeof window !== "undefined" && pos.x > window.innerWidth / 2;
   const openUp = typeof window !== "undefined" && pos.y > window.innerHeight / 2;
   const statusLabel = listening ? "Listening..." : speaking ? "Speaking..." : thinking ? "Thinking..." : "AI Twin Online";
@@ -383,20 +644,22 @@ export function AiTwinAssistant({ name, avatarUrl, enabled }: Props) {
 
               <p className="min-h-[2.5rem] text-xs leading-relaxed text-muted-foreground">
                 {transcript ||
+                  voiceStatus ||
                   messages[messages.length - 1]?.text ||
-                  "Tap the mic and ask about projects, skills, or say 'open resume'."}
+                  "Click the mic to allow access, then tap to speak."}
               </p>
 
               <div className="flex items-center gap-2">
                 <Button
                   type="button"
                   size="lg"
+                  disabled={thinking || requestingMic}
                   variant={listening ? "destructive" : "default"}
-                  onClick={toggleVoiceListen}
+                  onClick={() => void toggleVoiceListen()}
                   className="rounded-full px-6"
                 >
                   {listening ? <MicOff className="mr-2 h-4 w-4" /> : <Mic className="mr-2 h-4 w-4" />}
-                  {listening ? "Stop Listening" : "Tap to Speak"}
+                  {voiceBtnLabel}
                 </Button>
                 {speaking && (
                   <Button type="button" variant="outline" size="sm" onClick={stopSpeaking}>
@@ -436,6 +699,15 @@ export function AiTwinAssistant({ name, avatarUrl, enabled }: Props) {
                     )}
                   </div>
                 ))}
+                {thinking && (
+                  <div className="flex items-start">
+                    <div className="flex items-center gap-1 rounded-2xl border border-border bg-background/80 px-3.5 py-2.5">
+                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-primary [animation-delay:0ms]" />
+                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-primary [animation-delay:150ms]" />
+                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-primary [animation-delay:300ms]" />
+                    </div>
+                  </div>
+                )}
                 <div ref={endRef} />
               </div>
 
@@ -454,6 +726,23 @@ export function AiTwinAssistant({ name, avatarUrl, enabled }: Props) {
                 ))}
               </div>
 
+              {(listening || transcript || voiceStatus) && (
+                <div className="flex items-center justify-between gap-2 border-t border-border bg-primary/5 px-3 py-1.5 text-[11px] leading-snug text-muted-foreground">
+                  <span>{transcript || voiceStatus || (listening ? "Listening..." : "")}</span>
+                  {!listening && voiceStatus && (
+                    <Button
+                      type="button"
+                      size="icon-xs"
+                      variant="ghost"
+                      onClick={() => setVoiceStatus("")}
+                      aria-label="Dismiss mic notice"
+                    >
+                      <X className="h-3 w-3" />
+                    </Button>
+                  )}
+                </div>
+              )}
+
               <form
                 onSubmit={(e: FormEvent) => {
                   e.preventDefault();
@@ -464,9 +753,10 @@ export function AiTwinAssistant({ name, avatarUrl, enabled }: Props) {
                 <Button
                   type="button"
                   size="icon-sm"
+                  disabled={thinking || requestingMic}
                   variant={listening ? "destructive" : "outline"}
-                  onClick={toggleVoiceListen}
-                  title="Voice input"
+                  onClick={() => void toggleVoiceListen()}
+                  title={voiceBtnLabel}
                 >
                   {listening ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
                 </Button>
