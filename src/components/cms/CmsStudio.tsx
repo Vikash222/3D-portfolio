@@ -175,7 +175,7 @@ export function CmsStudio({
               CMS
             </span>
             <div>
-              <h1 className="font-heading text-base font-bold sm:text-lg">Portfolio CMS Studio</h1>
+              <h1 className="font-heading text-base font-bold sm:text-lg">Portfolio</h1>
               <p className="text-xs text-muted-foreground">
                 {status || (dirty ? "Unsaved edits" : `Last published ${new Date(data.updatedAt).toLocaleString()}`)}
               </p>

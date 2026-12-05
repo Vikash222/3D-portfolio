@@ -43,7 +43,7 @@ export function CmsLogin({ onSuccess }: { onSuccess: () => void }) {
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
             <Lock className="h-5 w-5" />
           </div>
-          <CardTitle className="font-heading text-2xl">Portfolio CMS Studio</CardTitle>
+          <CardTitle className="font-heading text-2xl">Portfolio</CardTitle>
           <CardDescription>
             Sign in with your CMS password to edit content, portraits, projects, and color themes.
           </CardDescription>
