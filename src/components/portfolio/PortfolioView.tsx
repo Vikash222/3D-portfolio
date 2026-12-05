@@ -1,6 +1,7 @@
 import type { PortfolioData } from "@/lib/portfolio-schema";
 import { normalizeExternalUrl } from "@/lib/url";
 import { AboutAchievementsSection } from "./AboutAchievementsSection";
+import { AiTwinAssistant } from "./AiTwinAssistant";
 import { AnalyticsTracker } from "./AnalyticsTracker";
 import { ContactFooter } from "./ContactFooter";
 import { HeroSection } from "./HeroSection";
@@ -67,6 +68,11 @@ export function PortfolioView({ data }: { data: PortfolioData }) {
         <AboutAchievementsSection data={data} />
       </main>
       <ContactFooter data={data} />
+      <AiTwinAssistant
+        name={data.profile.name}
+        avatarUrl={data.profile.logoUrl || data.profile.heroPortrait}
+        enabled={data.sections.showAiAssistant}
+      />
     </PortfolioThemeWrapper>
   );
 }

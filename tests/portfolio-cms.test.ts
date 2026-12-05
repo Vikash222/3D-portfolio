@@ -33,6 +33,7 @@ import {
   verifyPassword,
   verifySessionToken,
 } from "../src/lib/auth";
+import { generateGroundedReply } from "../src/lib/assistant-engine";
 import {
   clearPasswordResetOtp,
   createPasswordResetOtp,
@@ -71,6 +72,7 @@ test("DEFAULT_PORTFOLIO matches strict schema and PDF dataset", () => {
   assert.equal(legacyParsed.data?.seo.title, DEFAULT_PORTFOLIO.seo.title);
   assert.equal(legacyParsed.data?.seo.googleVerificationCode, "");
   assert.equal(legacyParsed.data?.sections.showWelcomeLoader, true);
+  assert.equal(legacyParsed.data?.sections.showAiAssistant, true);
   assert.deepEqual(legacyParsed.data?.referrals, []);
 });
 
@@ -350,4 +352,21 @@ test("OTP reset store verifies single-use codes, expires, locks after 5 tries, a
   } finally {
     db.close();
   }
+});
+
+test("grounded AI assistant answers project, skill, contact, and voice nav queries", () => {
+  const proj = generateGroundedReply("Tell me about Hostel Kavach", DEFAULT_PORTFOLIO);
+  assert.match(proj.reply, /Hostel Kavach/i);
+  assert.match(proj.reply, /Flutter/i);
+
+  const nav = generateGroundedReply("open resume", DEFAULT_PORTFOLIO);
+  assert.equal(nav.action?.type, "route");
+  assert.equal(nav.action?.target, "/resume");
+
+  const skills = generateGroundedReply("What is your tech stack?", DEFAULT_PORTFOLIO);
+  assert.match(skills.reply, /Python|React/i);
+  assert.equal(skills.action?.target, "#skills");
+
+  const hire = generateGroundedReply("Are you open for internships?", DEFAULT_PORTFOLIO);
+  assert.equal(hire.action?.target, "#contact");
 });
