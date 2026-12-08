@@ -77,8 +77,9 @@ export function CmsHomeScreen({
     },
     {
       id: "profile",
-      title: "Profile & Bio",
-      subtitle: "Name, photo & CV",
+      title: "Profile & Stats",
+      subtitle: "Bio, hero stats & CV",
+      badge: `${data.metrics.length}`,
       icon: User,
     },
     {
@@ -155,6 +156,22 @@ export function CmsHomeScreen({
               </Link>
             </Button>
           </div>
+
+          {data.metrics.length > 0 && (
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {data.metrics.slice(0, 4).map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => onNavigate("profile")}
+                  className="rounded-lg border border-border/80 bg-background/50 px-2.5 py-2 text-left transition hover:border-primary/45 active:scale-[0.98]"
+                >
+                  <p className="font-heading text-sm font-bold text-primary">{m.value}</p>
+                  <p className="truncate text-[11px] text-muted-foreground">{m.label}</p>
+                </button>
+              ))}
+            </div>
+          )}
         </CardContent>
       </Card>
 

@@ -14,6 +14,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import type { PortfolioData } from "@/lib/portfolio-schema";
+import { HeroMetricsCard } from "./HeroMetricsCard";
 
 interface Props {
   data: PortfolioData;
@@ -32,6 +33,10 @@ export function ProfilePanel({ data, onChange }: Props) {
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
+      <div className="lg:col-span-2">
+        <HeroMetricsCard data={data} onChange={onChange} />
+      </div>
+
       <Card>
         <CardHeader>
           <CardTitle className="font-heading text-lg">Identity & Contact</CardTitle>

@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, Plus, Trash2 } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -16,6 +16,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import type { PortfolioData } from "@/lib/portfolio-schema";
 import { THEME_PRESETS, type ThemePresetId } from "@/lib/themes";
+import { HeroMetricsCard } from "./HeroMetricsCard";
 
 interface Props {
   data: PortfolioData;
@@ -37,7 +38,7 @@ const SECTION_LABELS: Array<[keyof PortfolioData["sections"], string]> = [
 ];
 
 export function ThemeLayoutPanel({ data, onChange }: Props) {
-  const { theme, sections, metrics, seo, media } = data;
+  const { theme, sections, seo, media } = data;
   const images = media.filter((m) => m.kind !== "document");
 
   const setTheme = <K extends keyof PortfolioData["theme"]>(
@@ -52,12 +53,6 @@ export function ThemeLayoutPanel({ data, onChange }: Props) {
 
   const setSection = (key: keyof PortfolioData["sections"], value: boolean) =>
     onChange({ ...data, sections: { ...sections, [key]: value } });
-
-  const updateMetric = (id: string, field: "value" | "label", val: string) =>
-    onChange({
-      ...data,
-      metrics: metrics.map((m) => (m.id === id ? { ...m, [field]: val } : m)),
-    });
 
   return (
     <div className="space-y-6">
@@ -155,52 +150,7 @@ export function ThemeLayoutPanel({ data, onChange }: Props) {
         </Card>
       </div>
 
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="font-heading text-lg">Hero Metric Highlights</CardTitle>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() =>
-              onChange({
-                ...data,
-                metrics: [...metrics, { id: `m-${Date.now()}`, value: "10+", label: "New Metric" }],
-              })
-            }
-          >
-            <Plus className="mr-1.5 h-4 w-4" />
-            Add Metric
-          </Button>
-        </CardHeader>
-        <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {metrics.map((m) => (
-            <div key={m.id} className="space-y-2 rounded-lg border border-border p-3">
-              <div className="flex items-center justify-between gap-2">
-                <Input
-                  value={m.value}
-                  onChange={(e) => updateMetric(m.id, "value", e.target.value)}
-                  className="font-heading font-bold"
-                  placeholder="20+"
-                />
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  onClick={() => onChange({ ...data, metrics: metrics.filter((x) => x.id !== m.id) })}
-                >
-                  <Trash2 className="h-4 w-4 text-destructive" />
-                </Button>
-              </div>
-              <Input
-                value={m.label}
-                onChange={(e) => updateMetric(m.id, "label", e.target.value)}
-                placeholder="Label"
-              />
-            </div>
-          ))}
-        </CardContent>
-      </Card>
+      <HeroMetricsCard data={data} onChange={onChange} />
 
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
