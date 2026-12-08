@@ -215,7 +215,7 @@ export function InboxPanel({ messages, onChange }: Props) {
                     </a>
                   </Button>
                   <Button type="button" variant="outline" size="sm" onClick={() => void copySender(msg.id, msg.senderEmail)}>
-                    {copiedId === msg.id ? <Check className="mr-1.5 h-3.5 w-3.5 text-emerald-400" /> : <Copy className="mr-1.5 h-3.5 w-3.5" />}
+                    {copiedId === msg.id ? <Check className="mr-1.5 h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" /> : <Copy className="mr-1.5 h-3.5 w-3.5" />}
                     {copiedId === msg.id ? "Copied" : "Copy Email"}
                   </Button>
                   <Button
@@ -288,7 +288,7 @@ export function InboxPanel({ messages, onChange }: Props) {
                 size="sm"
                 onClick={() => void copySender(selected.id, selected.senderEmail)}
               >
-                {copiedId === selected.id ? <Check className="mr-1.5 h-3.5 w-3.5 text-emerald-400" /> : <Copy className="mr-1.5 h-3.5 w-3.5" />}
+                {copiedId === selected.id ? <Check className="mr-1.5 h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" /> : <Copy className="mr-1.5 h-3.5 w-3.5" />}
                 {copiedId === selected.id ? "Copied" : "Copy Email"}
               </Button>
               <Button

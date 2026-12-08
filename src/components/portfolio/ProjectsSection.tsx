@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
-import { ExternalLink, FolderGit2, Search, Star } from "lucide-react";
+import { ChevronDown, ChevronUp, ExternalLink, FolderGit2, Search, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,13 +21,17 @@ import { trackEvent } from "./AnalyticsTracker";
 export function ProjectsSection({ projects }: { projects: ProjectItem[] }) {
   const [category, setCategory] = useState("All");
   const [query, setQuery] = useState("");
+  const [showAll, setShowAll] = useState(false);
   const [selected, setSelected] = useState<ProjectItem | null>(null);
 
   useEffect(() => {
     const onAgentProjects = (ev: Event) => {
       const detail = (ev as CustomEvent<{ category?: string; query?: string; openProjectId?: string }>).detail;
       if (!detail) return;
-      if (detail.category !== undefined) setCategory(detail.category || "All");
+      if (detail.category !== undefined) {
+        setCategory(detail.category || "All");
+        if (!detail.category || detail.category === "All") setShowAll(true);
+      }
       if (detail.query !== undefined) setQuery(detail.query);
       if (detail.openProjectId) {
         const hit = projects.find((p) => p.id === detail.openProjectId);
@@ -55,6 +59,10 @@ export function ProjectsSection({ projects }: { projects: ProjectItem[] }) {
       return matchesCat && matchesQuery;
     });
   }, [projects, category, query]);
+
+  const isFiltering = category !== "All" || query.trim().length > 0;
+  const visibleProjects = showAll || isFiltering ? filtered : filtered.slice(0, 3);
+  const hasMore = !isFiltering && filtered.length > 3;
 
   return (
     <section id="projects" className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
@@ -87,7 +95,7 @@ export function ProjectsSection({ projects }: { projects: ProjectItem[] }) {
       </Tabs>
 
       <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-        {filtered.map((project) => (
+        {visibleProjects.map((project) => (
           <Card
             key={project.id}
             className="group flex flex-col justify-between border-border bg-card/90 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/50"
@@ -163,6 +171,30 @@ export function ProjectsSection({ projects }: { projects: ProjectItem[] }) {
           </Card>
         ))}
       </div>
+
+      {hasMore && (
+        <div className="mt-8 flex justify-center">
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            onClick={() => setShowAll((prev) => !prev)}
+            className="gap-2 font-medium"
+          >
+            {showAll ? (
+              <>
+                <ChevronUp className="h-4 w-4" />
+                Show Less (Top 3)
+              </>
+            ) : (
+              <>
+                <ChevronDown className="h-4 w-4" />
+                Show All {filtered.length} Projects
+              </>
+            )}
+          </Button>
+        </div>
+      )}
 
       <Dialog open={Boolean(selected)} onOpenChange={(open) => !open && setSelected(null)}>
         {selected && (

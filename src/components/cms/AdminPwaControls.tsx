@@ -58,7 +58,7 @@ export function AdminInstallButton() {
 
   if (installed) {
     return (
-      <Badge variant="outline" className="gap-1 border-emerald-500/40 bg-emerald-500/10 text-emerald-400">
+      <Badge variant="outline" className="gap-1 border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
         <Smartphone className="h-3 w-3" />
         App Mode
       </Badge>

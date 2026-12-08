@@ -16,26 +16,26 @@ export function AdminLogoLoader({
     <div
       role="status"
       aria-live="polite"
-      className="dark fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#08090d] text-[#f5f2ea]"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-background text-foreground"
     >
       <div
         className="pointer-events-none absolute h-64 w-64 rounded-full opacity-25 blur-3xl"
-        style={{ background: "radial-gradient(circle, #d4af37 0%, transparent 70%)" }}
+        style={{ background: "radial-gradient(circle, var(--primary) 0%, transparent 70%)" }}
       />
       <div className="relative flex h-28 w-28 items-center justify-center">
-        <span className="absolute inset-0 animate-spin rounded-full border-2 border-dashed border-[#d4af37]/70" />
+        <span className="absolute inset-0 animate-spin rounded-full border-2 border-dashed border-primary/70" />
         <Image
           src={logoUrl}
           alt={name}
           width={96}
           height={96}
           priority
-          className="relative h-22 w-22 rounded-full border-2 border-[#d4af37] bg-black object-cover object-top shadow-2xl"
+          className="relative h-22 w-22 rounded-full border-2 border-primary bg-black object-cover object-top shadow-2xl"
         />
       </div>
       <p className="relative mt-5 font-heading text-lg font-bold tracking-tight">{name}</p>
-      <div className="relative mt-3 h-1 w-28 overflow-hidden rounded-full bg-white/10">
-        <div className="h-full w-1/2 animate-pulse rounded-full bg-[#d4af37]" />
+      <div className="relative mt-3 h-1 w-28 overflow-hidden rounded-full bg-muted">
+        <div className="h-full w-1/2 animate-pulse rounded-full bg-primary" />
       </div>
     </div>
   );

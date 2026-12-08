@@ -32,8 +32,10 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { AiChatLog } from "@/lib/ai-logs-store";
 import type { AnalyticsData } from "@/lib/analytics-store";
+import { DEFAULT_PORTFOLIO } from "@/lib/default-portfolio";
 import type { InboxMessage } from "@/lib/messages-store";
 import { portfolioSchema, type PortfolioData } from "@/lib/portfolio-schema";
+import { PortfolioThemeWrapper } from "../portfolio/PortfolioThemeWrapper";
 import { AdminLogoLoader, AdminOpeningSplash } from "./AdminLogoLoader";
 import { AdminInstallButton } from "./AdminPwaControls";
 import { AiLogsPanel } from "./AiLogsPanel";
@@ -64,6 +66,7 @@ const SECTION_TITLES: Record<string, string> = {
 interface CmsStudioProps {
   initialAuthed: boolean;
   initialData: PortfolioData | null;
+  initialTheme?: PortfolioData["theme"];
   initialLogoUrl?: string;
   initialOwnerName?: string;
   initialMessages: InboxMessage[];
@@ -74,6 +77,7 @@ interface CmsStudioProps {
 export function CmsStudio({
   initialAuthed,
   initialData,
+  initialTheme = DEFAULT_PORTFOLIO.theme,
   initialLogoUrl = "/images/vikash-closeup.jpg",
   initialOwnerName = "Vikash Kumar",
   initialMessages,
@@ -216,6 +220,7 @@ export function CmsStudio({
 
   const brandLogo = data?.profile.logoUrl || data?.profile.heroPortrait || initialLogoUrl;
   const brandName = data?.profile.name || initialOwnerName;
+  const activeTheme = data?.theme ?? initialTheme;
   const unreadInboxCount = messages.filter((m) => !m.read).length;
 
   const mobileNavItems = [
@@ -228,22 +233,26 @@ export function CmsStudio({
 
   if (!authed) {
     return (
-      <>
+      <PortfolioThemeWrapper theme={activeTheme}>
         <AdminOpeningSplash logoUrl={brandLogo} name={brandName} />
         <CmsLogin
           logoUrl={brandLogo}
           ownerName={brandName}
           onSuccess={() => void loadPortfolio()}
         />
-      </>
+      </PortfolioThemeWrapper>
     );
   }
   if (!data) {
-    return <AdminLogoLoader logoUrl={brandLogo} name={brandName} />;
+    return (
+      <PortfolioThemeWrapper theme={activeTheme}>
+        <AdminLogoLoader logoUrl={brandLogo} name={brandName} />
+      </PortfolioThemeWrapper>
+    );
   }
 
   return (
-    <div className="dark min-h-screen bg-background text-foreground">
+    <PortfolioThemeWrapper theme={activeTheme}>
       <AdminOpeningSplash logoUrl={brandLogo} name={brandName} />
       <header className="sticky top-0 z-40 border-b border-border bg-card/90 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-2.5 sm:px-6 sm:py-3">
@@ -474,7 +483,7 @@ export function CmsStudio({
             <Button
               type="button"
               variant="outline"
-              className="justify-start text-amber-400"
+              className="justify-start text-amber-600 dark:text-amber-400"
               onClick={() => {
                 setToolsOpen(false);
                 setResetOpen(true);
@@ -517,6 +526,6 @@ export function CmsStudio({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </PortfolioThemeWrapper>
   );
 }

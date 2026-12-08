@@ -102,7 +102,7 @@ export function CmsLogin({
   };
 
   return (
-    <div className="dark flex min-h-screen items-center justify-center bg-background p-4 text-foreground">
+    <div className="flex min-h-screen items-center justify-center bg-background p-4 text-foreground">
       <Card className="w-full max-w-md border-border bg-card shadow-2xl">
         <CardHeader className="space-y-2">
           {mode === "login" ? (
@@ -186,7 +186,7 @@ export function CmsLogin({
 
           {mode === "reset" && (
             <form onSubmit={handleReset} className="space-y-3">
-              {info && <p className="text-xs text-emerald-400">{info}</p>}
+              {info && <p className="text-xs text-emerald-600 dark:text-emerald-400">{info}</p>}
               <div className="space-y-1.5">
                 <Label htmlFor="cms-otp">6-Digit OTP</Label>
                 <Input

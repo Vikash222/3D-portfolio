@@ -19,6 +19,7 @@ async function DynamicAdmin() {
       <CmsStudio
         initialAuthed={false}
         initialData={null}
+        initialTheme={portfolio.theme}
         initialLogoUrl={logoUrl}
         initialOwnerName={ownerName}
         initialMessages={[]}
@@ -37,6 +38,7 @@ async function DynamicAdmin() {
     <CmsStudio
       initialAuthed={true}
       initialData={portfolio}
+      initialTheme={portfolio.theme}
       initialLogoUrl={logoUrl}
       initialOwnerName={ownerName}
       initialMessages={messages}
