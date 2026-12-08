@@ -51,6 +51,12 @@ const CARD_STYLES: Record<
     accent: "text-amber-700",
     muted: "text-stone-500",
   },
+  "white-black": {
+    card: "border-zinc-300 bg-gradient-to-b from-[#ffffff] to-[#f4f4f5] text-zinc-950",
+    tile: "border-zinc-200 bg-white hover:border-zinc-900 hover:text-zinc-950",
+    accent: "text-zinc-950",
+    muted: "text-zinc-600",
+  },
 };
 
 export function DigitalCardView({

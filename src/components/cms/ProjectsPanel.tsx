@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { ArrowDown, ArrowUp, FolderGit2, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,8 +24,38 @@ interface Props {
 }
 
 export function ProjectsPanel({ data, onChange }: Props) {
-  const { projects, media } = data;
+  const { projects, media, sections, profile } = data;
   const images = media.filter((m) => m.kind !== "document");
+  const [syncing, setSyncing] = useState(false);
+  const [syncNote, setSyncNote] = useState("");
+
+  const syncFromGithub = async () => {
+    setSyncing(true);
+    setSyncNote("");
+    try {
+      const res = await fetch("/api/github", { method: "POST" });
+      const body = (await res.json()) as {
+        ok?: boolean;
+        projects?: ProjectItem[];
+        added?: number;
+        removed?: number;
+        repoCount?: number;
+        error?: string;
+      };
+      if (!res.ok || !body.ok || !body.projects) {
+        setSyncNote(body.error ?? "GitHub sync failed");
+        return;
+      }
+      onChange({ ...data, projects: body.projects });
+      setSyncNote(
+        `Synced ${body.repoCount ?? 0} public repos (${body.added ?? 0} added, ${body.removed ?? 0} removed). Save & Publish to store edits.`,
+      );
+    } catch {
+      setSyncNote("Network error while syncing with GitHub.");
+    } finally {
+      setSyncing(false);
+    }
+  };
 
   const updateProject = (id: string, patch: Partial<ProjectItem>) =>
     onChange({
@@ -61,9 +92,44 @@ export function ProjectsPanel({ data, onChange }: Props) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <Card className="border-primary/25 bg-card/85">
+        <CardContent className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center">
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <FolderGit2 className="h-4 w-4 text-primary" />
+              <p className="font-heading text-sm font-semibold">Live GitHub Auto-Sync</p>
+              <Badge variant={sections.syncGithubProjects ? "default" : "secondary"}>
+                {sections.syncGithubProjects ? "Active" : "Paused"}
+              </Badge>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Public repos on{" "}
+              <span className="font-mono text-foreground">{profile.github || "GitHub"}</span>{" "}
+              appear automatically on your website and disappear when deleted or made private.
+            </p>
+            {syncNote && <p className="text-xs text-primary">{syncNote}</p>}
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-xs">
+              <span>Auto-Sync</span>
+              <Switch
+                checked={sections.syncGithubProjects}
+                onCheckedChange={(v) =>
+                  onChange({ ...data, sections: { ...sections, syncGithubProjects: v } })
+                }
+              />
+            </label>
+            <Button type="button" size="sm" variant="outline" onClick={() => void syncFromGithub()} disabled={syncing}>
+              <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
+              {syncing ? "Syncing..." : "Sync from GitHub"}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
-          {projects.length} projects published. Reorder, edit tech stacks, attach preview images, or toggle Featured.
+          {projects.length} CMS project entries. Customize titles, preview images, or Featured status below.
         </p>
         <Button type="button" onClick={addProject}>
           <Plus className="mr-1.5 h-4 w-4" />

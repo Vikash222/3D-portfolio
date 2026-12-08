@@ -85,6 +85,7 @@ export function IdCardPanel({ data, onChange }: Props) {
                   <SelectItem value="obsidian-gold">Obsidian &amp; Gold</SelectItem>
                   <SelectItem value="emerald-platinum">Emerald Platinum</SelectItem>
                   <SelectItem value="ivory-clean">Minimal Ivory</SelectItem>
+                  <SelectItem value="white-black">Pure White &amp; Black</SelectItem>
                 </SelectContent>
               </Select>
             </div>

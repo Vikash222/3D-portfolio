@@ -34,7 +34,13 @@ export interface AssistantReply {
 }
 
 const VALID_SCROLL_TARGETS = new Set(["#", "#projects", "#skills", "#github", "#about", "#contact"]);
-const VALID_THEMES = new Set<ThemePresetId>(["obsidian-gold", "royal-amber", "emerald-platinum", "ivory-bronze"]);
+const VALID_THEMES = new Set<ThemePresetId>([
+  "obsidian-gold",
+  "royal-amber",
+  "emerald-platinum",
+  "ivory-bronze",
+  "white-black",
+]);
 
 function isHinglish(q: string): boolean {
   return /\b(kya|kaun|kon|kaise|kaha|kahan|batao|bata|dikhao|dikha|bhai|kar|karte|karo|padh|padhai|naam|tum|aap|mera|meri|mere|kitne|kaam|chahiye|hai|ho|hun|hoon|haan|nahi|khol|kholo|laga)\b/i.test(
@@ -53,8 +59,13 @@ function findMatchingProject(q: string, data: PortfolioData) {
 }
 
 function detectThemeAction(q: string): AssistantAction | null {
-  if (!/\b(theme|color|colour|mode|dark|light|emerald|amber|gold|ivory)\b/i.test(q)) return null;
-  if (/\b(ivory|light|white|bronze)\b/i.test(q)) {
+  if (!/\b(theme|color|colour|mode|dark|light|emerald|amber|gold|ivory|white|black|monochrome)\b/i.test(q)) {
+    return null;
+  }
+  if (/\b(white|monochrome|white-black)\b/i.test(q)) {
+    return { type: "switch_theme", presetId: "white-black", label: "Switch to White & Black" };
+  }
+  if (/\b(ivory|light|bronze)\b/i.test(q)) {
     return { type: "switch_theme", presetId: "ivory-bronze", label: "Switch to Ivory Bronze" };
   }
   if (/\b(emerald|green|mint|platinum)\b/i.test(q)) {
@@ -413,7 +424,7 @@ function buildGeminiConfig(data: PortfolioData, history: AssistantHistoryItem[])
     'Available JSON actions you can include in "actions" (array, max 2) to control the portfolio UI directly:',
     '1. {"type":"scroll","target":"#projects"|"#skills"|"#github"|"#about"|"#contact"|"#","label":"..."}',
     '2. {"type":"filter_projects","category":"<exact category or All>","query":"<optional search>","openProjectId":"<optional exact project id>","label":"..."}',
-    '3. {"type":"switch_theme","presetId":"obsidian-gold"|"royal-amber"|"emerald-platinum"|"ivory-bronze","label":"..."}',
+    '3. {"type":"switch_theme","presetId":"obsidian-gold"|"royal-amber"|"emerald-platinum"|"ivory-bronze"|"white-black","label":"..."}',
     '4. {"type":"open_panel","panel":"jd_match"|"callback","label":"..."}',
     '5. {"type":"route","target":"/resume"|"/card","label":"..."}',
     '6. {"type":"external","target":"<exact github/linkedin/project URL from data>","label":"..."}',

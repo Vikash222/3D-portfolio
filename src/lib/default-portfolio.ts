@@ -37,6 +37,7 @@ export const DEFAULT_PORTFOLIO: PortfolioData = {
     showWelcomeLoader: true,
     showAiAssistant: true,
     showGitHubStats: true,
+    syncGithubProjects: true,
   },
   metrics: [
     { id: "m-apps", value: "20+", label: "Production Apps Shipped" },
@@ -64,7 +65,7 @@ export const DEFAULT_PORTFOLIO: PortfolioData = {
       summary:
         "Real-time AI surveillance and face detection/recognition monitoring dashboard built for automated security analytics.",
       techStack: ["Python", "OpenCV", "AI/Computer Vision"],
-      repoUrl: "https://github.com/Vikash222/SurvilAI",
+      repoUrl: "https://github.com/Vikash222/SurvilAI-2",
       liveUrl: "",
       imageUrl: "",
       featured: true,
@@ -148,7 +149,7 @@ export const DEFAULT_PORTFOLIO: PortfolioData = {
       summary:
         "Interactive personal developer portfolio showcasing 20+ full-stack, mobile, and AI engineering projects.",
       techStack: ["React.js", "Three.js", "Interactive UI", "Vercel"],
-      repoUrl: "",
+      repoUrl: "https://github.com/Vikash222/3D-portfolio",
       liveUrl: "https://mrvikash.in",
       imageUrl: "",
       featured: false,

@@ -2,7 +2,7 @@ import { after, connection, NextResponse } from "next/server";
 import { z } from "zod";
 import { addAiLog } from "@/lib/ai-logs-store";
 import { answerAsVikash, answerAudioAsVikash, evaluateJdMatch } from "@/lib/assistant-engine";
-import { readPortfolio } from "@/lib/portfolio-store";
+import { readLivePortfolio } from "@/lib/portfolio-store";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { reportSystemAlert } from "@/lib/system-alerts";
 
@@ -56,7 +56,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const portfolio = await readPortfolio();
+    const portfolio = await readLivePortfolio();
     const payload = parsed.data;
     const history = payload.history ?? [];
 

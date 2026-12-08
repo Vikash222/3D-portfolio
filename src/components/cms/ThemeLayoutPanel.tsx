@@ -33,6 +33,7 @@ const SECTION_LABELS: Array<[keyof PortfolioData["sections"], string]> = [
   ["showWelcomeLoader", "5.5s Multilingual Welcome Intro Loader"],
   ["showAiAssistant", "Draggable Voice & Text AI Assistant"],
   ["showGitHubStats", "Live GitHub Stats & Contribution Heatmap"],
+  ["syncGithubProjects", "Auto-Sync Projects Directly from GitHub"],
 ];
 
 export function ThemeLayoutPanel({ data, onChange }: Props) {
@@ -79,9 +80,9 @@ export function ThemeLayoutPanel({ data, onChange }: Props) {
                     className="h-auto flex-col items-start gap-2 p-3 text-left whitespace-normal"
                   >
                     <div className="flex items-center gap-1.5">
-                      <span className="h-4 w-4 rounded-full border border-white/20" style={{ background: preset.bg }} />
-                      <span className="h-4 w-4 rounded-full border border-white/20" style={{ background: preset.surface }} />
-                      <span className="h-4 w-4 rounded-full border border-white/20" style={{ background: preset.accent }} />
+                      <span className="h-4 w-4 rounded-full border border-border ring-1 ring-black/20" style={{ background: preset.bg }} />
+                      <span className="h-4 w-4 rounded-full border border-border ring-1 ring-black/20" style={{ background: preset.surface }} />
+                      <span className="h-4 w-4 rounded-full border border-border ring-1 ring-black/20" style={{ background: preset.accent }} />
                     </div>
                     <span className="text-xs font-semibold leading-snug">{preset.name}</span>
                   </Button>

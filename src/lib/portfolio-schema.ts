@@ -5,6 +5,7 @@ export const themePresetSchema = z.enum([
   "royal-amber",
   "emerald-platinum",
   "ivory-bronze",
+  "white-black",
 ]);
 
 export const metricSchema = z.object({
@@ -73,7 +74,7 @@ export const idCardSchema = z.object({
   qrMode: z.enum(["vcard", "portfolio", "card", "resume", "custom"]).catch("vcard").default("vcard"),
   customQrUrl: z.string().optional().default(""),
   cardStyle: z
-    .enum(["obsidian-gold", "emerald-platinum", "ivory-clean"])
+    .enum(["obsidian-gold", "emerald-platinum", "ivory-clean", "white-black"])
     .catch("obsidian-gold")
     .default("obsidian-gold"),
   showPhoto: z.boolean().optional().default(true),
@@ -138,6 +139,7 @@ export const portfolioSchema = z.object({
     showWelcomeLoader: z.boolean().optional().default(true),
     showAiAssistant: z.boolean().optional().default(true),
     showGitHubStats: z.boolean().optional().default(true),
+    syncGithubProjects: z.boolean().optional().default(true),
   }),
   metrics: z.array(metricSchema),
   projects: z.array(projectSchema),

@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import type { Client } from "@libsql/client/http";
 import { DEFAULT_PORTFOLIO } from "./default-portfolio";
+import { fetchGitHubPublicRepos, syncProjectsWithGithubRepos } from "./github";
 import { portfolioSchema, type PortfolioData } from "./portfolio-schema";
 import { getKvJson, getTursoClient, isTursoEnabled, setKvJson } from "./turso";
 
@@ -76,4 +77,19 @@ export async function resetPortfolio(
   db?: Client,
 ): Promise<PortfolioData> {
   return savePortfolio(DEFAULT_PORTFOLIO, filePath, db);
+}
+
+export async function readLivePortfolio(
+  options?: { bypassGithubCache?: boolean },
+): Promise<PortfolioData> {
+  const data = await readPortfolio();
+  if (!data.sections.syncGithubProjects || !data.profile.github) {
+    return data;
+  }
+  const live = await fetchGitHubPublicRepos(data.profile.github, {
+    bypassCache: options?.bypassGithubCache,
+  });
+  if (!live) return data;
+  const { projects } = syncProjectsWithGithubRepos(data.projects, live.username, live.repos);
+  return { ...data, projects };
 }

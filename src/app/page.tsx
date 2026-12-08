@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { PortfolioView } from "@/components/portfolio/PortfolioView";
 import { WelcomeLoader } from "@/components/portfolio/WelcomeLoader";
-import { readPortfolio } from "@/lib/portfolio-store";
+import { readLivePortfolio, readPortfolio } from "@/lib/portfolio-store";
 
 export async function generateMetadata(): Promise<Metadata> {
   await connection();
@@ -43,7 +43,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 async function DynamicPortfolio() {
   await connection();
-  const data = await readPortfolio();
+  const data = await readLivePortfolio();
   return <PortfolioView data={data} />;
 }
 

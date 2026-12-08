@@ -2,7 +2,8 @@ export type ThemePresetId =
   | "obsidian-gold"
   | "royal-amber"
   | "emerald-platinum"
-  | "ivory-bronze";
+  | "ivory-bronze"
+  | "white-black";
 
 export interface ThemeTokens {
   id: ThemePresetId;
@@ -75,6 +76,20 @@ export const THEME_PRESETS: Record<ThemePresetId, ThemeTokens> = {
     accent: "#9A6B24",
     accentForeground: "#FFFFFF",
     border: "rgba(154, 107, 36, 0.22)",
+  },
+  "white-black": {
+    id: "white-black",
+    name: "Pure White & Jet Black",
+    description: "High-contrast crisp white canvas with pure black ink and monochrome lines.",
+    isDark: false,
+    bg: "#FFFFFF",
+    surface: "#F6F6F7",
+    surfaceElevated: "#ECECEE",
+    text: "#09090B",
+    muted: "#52525B",
+    accent: "#09090B",
+    accentForeground: "#FFFFFF",
+    border: "rgba(9, 9, 11, 0.16)",
   },
 };
 
